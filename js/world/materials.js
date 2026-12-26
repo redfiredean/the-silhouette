@@ -17,6 +17,9 @@ export const pick = a => a[Math.floor(rand() * a.length)];
 
 export function canvas(w, h, draw, o = {}) {
   const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); draw(g, w, h); if (o.raw) return c;
+  if (A.small && Math.max(w, h) >= 256) { const k = A.lite ? .4 : h > w * 1.2 && w >= 700 ? .7 : .5, s = document.createElement('canvas'); s.width = Math.round(w * k); s.height = Math.round(h * k); const q = s.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(c, 0, 0, s.width, s.height); c.width = c.height = 0; return finish(s, o); } return finish(c, o);
+}
+function finish(c, o) {
   const t = new THREE.CanvasTexture(c); if (o.srgb !== false) t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
 export function noiseTexture(S = 256) { // four layers of tiling cloud noise in one picture

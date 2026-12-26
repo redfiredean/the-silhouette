@@ -1,0 +1,1 @@
+{ "name": "The Silhouette", "short_name": "Silhouette", "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape", "background_color": "#000000", "theme_color": "#000000", "icons": [{ "src": "assets/pics/icon.png", "sizes": "512x512", "type": "image/png" }] }

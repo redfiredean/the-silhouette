@@ -98,7 +98,7 @@ export class Post {
         #ifdef OBJBLUR
         vec2 ov = objVel * blur; if (dot(ov, ov) > 1e-6) { float a = 0.; for (int i = -3; i <= 3; i++) { float s = texture2D(tScene, vUv + ov * float(i) / 6.).a; a = max(a, step(.35, s) * step(s, .65)); } vel = mix(vel, ov, a); }
         #endif
-        float ml = length(vel * vec2(res.x / res.y, 1.)); if (ml > .055) vel *= .055 / ml;
+        float ml = length(vel * vec2(res.x / res.y, 1.)); if (ml > .075) vel *= .075 / ml;
         vec3 c = shade(vUv); 
         #if TAPS > 0
         if (ml > .0012) { float j = ign(gl_FragCoord.xy) - .5, w = 1.; for (int i = 0; i < TAPS; i++) { vec2 q = vUv + vel * ((float(i) + .5 + j) / float(TAPS) - .5); float k = step(.62, linZ(texture2D(tDepth, q).x)); c += min(shade(q), vec3(40.)) * k; w += k; } c /= w; }
@@ -123,7 +123,7 @@ export class Post {
       void main(){ vec3 c = vec3(0.); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) c += texture2D(low, vUv + vec2(x, y) * px).rgb * (x == 0 ? 2. : 1.) * (y == 0 ? 2. : 1.); gl_FragColor = vec4(mix(texture2D(tex, vUv).rgb, c / 16., mixk), 1.); }`, { tex: { value: null }, low: { value: null }, px: { value: new THREE.Vector2() }, mixk: { value: .6 } });
 
     this.mFinal = mat(`
-      uniform sampler2D tex, tBloom, tSoft, tSoft2, tNoise; uniform vec2 res; uniform float t, exposure, bloom, dof, focus, focusRange, vignette, grain, ca, sat, dread, blood, fade, white, wake, warp, brightness;
+      uniform sampler2D tex, tBloom, tSoft, tSoft2, tNoise; uniform vec2 res; uniform float glow, outdoor; uniform float t, exposure, bloom, dof, focus, focusRange, vignette, grain, ca, sat, dread, blood, fade, white, wake, warp, brightness;
       vec3 agx(vec3 v){ // filmic curve: keeps bright torch light from going neon
         const mat3 m = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
         const mat3 mi = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
@@ -142,7 +142,7 @@ export class Post {
         if (wake > .001) uv.x += wake * .02 * sin(t * 1.3);
         float k = (.0009 + dread * .0045 + warp * .012) * ca * (.35 + r2 * 3.); vec3 col;
         col.r = grab(uv + c * k).r; col.g = grab(uv).g; col.b = grab(uv - c * k).b;
-        vec3 b = texture2D(tBloom, uv).rgb; col = mix(col, b, bloom) + max(b - .55, 0.) * .05;
+        vec3 b = texture2D(tBloom, uv).rgb; col = mix(col, b, bloom); vec3 hb = max(b - .16, 0.); float hot = max(hb.r - hb.b * .85, 0.); col += hb * .05 + vec3(1., .46, .14) * hot * glow; /* firelight blooms warm; cool light barely does */
         #ifdef FLARE
         vec3 fl = vec3(0.); vec2 g0 = (vec2(.5) - uv); for (int i = 1; i <= 3; i++) { vec2 q = uv + g0 * (float(i) * .62); float w = smoothstep(.72, .1, length(q - .5)); vec3 gh = max(texture2D(tSoft2, q).rgb - 4., 0.); fl += min(gh, vec3(6.)) * w * (i == 1 ? vec3(.5, .8, 1.) : i == 2 ? vec3(1., .6, .35) : vec3(.6, .5, 1.)) * .010; }
         vec2 hq = uv + normalize(g0 + 1e-4) * .36; fl += min(max(texture2D(tSoft2, hq).rgb - 4., 0.), vec3(6.)) * .008 * vec3(1., .75, .5); for (int i = -4; i <= 4; i++) { float x = float(i); fl += min(max(texture2D(tSoft2, uv + vec2(x * .035, 0.)).rgb - 5., 0.), vec3(6.)) * exp(-x * x * .12) * .0022 * vec3(.5, .7, 1.); } col += fl;
@@ -152,6 +152,12 @@ export class Post {
         col = agx(col); 
         float l = dot(col, vec3(.2126, .7152, .0722));
         col = mix(vec3(l), col, sat * (1. - dread * .55)); col += vec3(-.006, .001, .011) * (1. - smoothstep(0., .35, l)); col *= mix(vec3(1.), vec3(1.025, 1., .965), smoothstep(.3, .9, l));
+        { // ---- colour timing: inky teal shadows, amber light, deep reds, faded greens, like an old film print ----
+          float g0 = dot(col, vec3(.2126, .7152, .0722)); col = pow(max(col, 0.), vec3(.94)) * 1.10; col = mix(col, col * col * (3. - 2. * col), .22 * smoothstep(.02, .30, g0) + .05); // punchy in the lights, open in the shadows
+          vec3 lo = mix(vec3(.70, 1.02, 1.20), vec3(.62, .96, 1.30), outdoor), hi = mix(vec3(1.13, 1.0, .80), vec3(1.05, 1.0, .92), outdoor); col *= mix(lo, hi, smoothstep(.03, .46, g0));
+          float mx = max(col.r, max(col.g, col.b)), mn = min(col.r, min(col.g, col.b)), sa = (mx - mn) / max(mx, 1e-4), gr = max(0., col.g - max(col.r, col.b)); col.g -= gr * .42; col.r += gr * .20; // greens drain towards olive
+          float g1 = dot(col, vec3(.2126, .7152, .0722)), warm = smoothstep(0., .25, col.r - col.b); col = mix(vec3(g1), col, mix(.86, 1.12, warm) * mix(1., .90, smoothstep(.75, 1., sa))); // skin, fire and blood keep their colour, the rest falls back
+          col += vec3(.001, .0065, .0125) * (1. - smoothstep(0., .24, g1)); col = max(col, 0.); }
         col = mix(col, col * vec3(1.25, .55, .5), dread * .35 * smoothstep(.2, .8, sqrt(r2)));
         if (blood > .001) { // blood running down the inside of your eyes
           vec2 q = vUv * vec2(asp, 1.); float h = bloodH(q); float T = 1.62 - blood * 1.28, m = smoothstep(T, T + .035, h), th = clamp((h - T) * 1.5, 0., 1.); vec2 e = vec2(.006, 0.); vec2 gr = vec2(bloodH(q + e.xy) - h, bloodH(q + e.yx) - h) / e.x; vec3 n = normalize(vec3(-gr * .16 * (1. - th * .5), 1.)); float sp = pow(max(dot(n, normalize(vec3(-.35, .62, .7))), 0.), 46.) * smoothstep(T, T + .12, h);
@@ -161,12 +167,12 @@ export class Post {
         if (wake > .001) { float lid = abs(c.y) * 2.; col *= smoothstep(1. - wake * 1.02, .97 - wake * 1.35, lid); }
         col = mix(col, vec3(1.), white); col *= fade;
         gl_FragColor = vec4(col + (hash(gl_FragCoord.xy) - .5) / 255., 1.);
-      }`, { tex: { value: null }, tBloom: { value: null }, tSoft: { value: null }, tSoft2: { value: null }, tNoise: { value: null }, res: { value: new THREE.Vector2() }, t: { value: 0 }, ...Object.fromEntries(['exposure', 'bloom', 'dof', 'focus', 'focusRange', 'vignette', 'grain', 'ca', 'sat', 'dread', 'blood', 'fade', 'white', 'wake', 'warp', 'brightness'].map(k => [k, { value: 0 }])) });
+      }`, { tex: { value: null }, tBloom: { value: null }, tSoft: { value: null }, tSoft2: { value: null }, tNoise: { value: null }, res: { value: new THREE.Vector2() }, t: { value: 0 }, glow: { value: .30 }, outdoor: { value: 0 }, ...Object.fromEntries(['exposure', 'bloom', 'dof', 'focus', 'focusRange', 'vignette', 'grain', 'ca', 'sat', 'dread', 'blood', 'fade', 'white', 'wake', 'warp', 'brightness'].map(k => [k, { value: 0 }])) });
     this.mCopy = mat(`uniform sampler2D tex; void main(){ gl_FragColor = vec4(texture2D(tex, vUv).rgb, 1.); }`, { tex: { value: null } });
   }
 
   setQuality(q) {
-    const Q = { low: [0, 12, 0, 0], medium: [2, 16, 6, 0], high: [4, 22, 10, 1], ultra: [4, 34, 14, 1] }[q];
+    const Q = { low: [0, 12, 5, 0], medium: [2, 16, 8, 0], high: [4, 22, 13, 1], ultra: [4, 34, 18, 1] }[q];
     this.samples = Q[0]; this.mVol.defines.STEPS = Q[1]; this.mVol.needsUpdate = true; this.mComp.defines.TAPS = Q[2]; if (Q[3]) this.mComp.defines.OBJBLUR = 1; else delete this.mComp.defines.OBJBLUR; this.mComp.needsUpdate = true;
     if (q !== 'low') this.mFinal.defines.FLARE = 1; else delete this.mFinal.defines.FLARE; this.mFinal.needsUpdate = true; this.ssr = q !== 'low'; if (this.ssr) this.mComp.defines.SSR = 1; else delete this.mComp.defines.SSR; this.quality = q; this.build(this.w, this.h);
   }
@@ -201,12 +207,12 @@ export class Post {
     if (this.ssr) { set(this.mSSR, { ...D, tScene: this.rtScene.texture, invView: camera.matrixWorld, view: camera.matrixWorldInverse, proj: camera.projectionMatrix, wet: p.wet, polish: p.polish, t: t % 500, outdoor: p.outdoor }); this.mSSR.uniforms.res.value.set(hw, hh); this.pass(this.mSSR, this.rtSSR); set(this.mSSRBlur, { tex: this.rtSSR.texture }); this.mSSRBlur.uniforms.dir.value.set(1 / hw, 0); this.pass(this.mSSRBlur, this.rtSSR2); set(this.mSSRBlur, { tex: this.rtSSR2.texture }); this.mSSRBlur.uniforms.dir.value.set(0, 1.6 / hh); this.pass(this.mSSRBlur, this.rtSSR); this.mComp.uniforms.tSSR.value = this.rtSSR.texture; }
     const vp = _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); if (this.first) { this.prevVP.copy(vp); this.first = false; }
     this.mComp.uniforms.reproj.value.copy(this.prevVP).multiply(_m2.copy(vp).invert()); this.prevVP.copy(vp);
-    set(this.mComp, { ...D, tScene: this.rtScene.texture, tAO: this.rtAO.texture, tVol: this.rtVol.texture, invView: camera.matrixWorld, ao: p.ao, blur: p.blur, fogDensity: p.fogDensity, fogHeight: p.fogHeight, beam: p.beam, outdoor: p.outdoor }); this.mComp.uniforms.res.value.set(this.w, this.h);
-    this.pass(this.mComp, this.rtComp);
+    set(this.mComp, { ...D, tScene: this.rtScene.texture, tAO: this.rtAO.texture, tVol: this.rtVol.texture, invView: camera.matrixWorld, ao: p.ao, blur: p.blur * Math.min(3.4, Math.max(.6, .030 / Math.max(.004, t - (this.lastT ?? t - .016)))), fogDensity: p.fogDensity, fogHeight: p.fogHeight, beam: p.beam, outdoor: p.outdoor }); this.mComp.uniforms.res.value.set(this.w, this.h);
+    this.lastT = t; this.pass(this.mComp, this.rtComp);
 
     let src = this.rtComp; for (let i = 0; i < 7; i++) { set(this.mDown, { tex: src.texture, karis: i === 0 ? 1 : 0 }); this.mDown.uniforms.px.value.set(1 / src.width, 1 / src.height); this.pass(this.mDown, this.down[i]); src = this.down[i]; }
     for (let i = 5; i >= 0; i--) { set(this.mUp, { tex: this.down[i].texture, low: src.texture, mixk: .62 }); this.mUp.uniforms.px.value.set(1 / src.width, 1 / src.height); this.pass(this.mUp, this.up[i]); src = this.up[i]; }
-    set(this.mFinal, { tex: this.rtComp.texture, tBloom: this.up[0].texture, tSoft: this.down[1].texture, tSoft2: this.up[2].texture, t: t % 100 }); this.mFinal.uniforms.res.value.set(this.w, this.h);
+    set(this.mFinal, { tex: this.rtComp.texture, tBloom: this.up[0].texture, tSoft: this.down[1].texture, tSoft2: this.up[2].texture, t: t % 100, outdoor: p.outdoor }); this.mFinal.uniforms.res.value.set(this.w, this.h);
     for (const k of ['exposure', 'bloom', 'dof', 'focus', 'focusRange', 'vignette', 'grain', 'ca', 'sat', 'dread', 'blood', 'fade', 'white', 'wake', 'warp', 'brightness']) this.mFinal.uniforms[k].value = p[k];
     this.pass(this.mFinal, null); r.shadowMap.autoUpdate = sm;
   }

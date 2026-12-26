@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { M, rr, rand, shared, canvas, pbr } from './materials.js';
 import { Builder, lathe } from './builder.js';
-import { clone } from '../engine/assets.js';
+import { clone, A } from '../engine/assets.js';
 import { MOON } from './mansion.js';
 import { addSolid, addFloor } from '../engine/physics.js';
 import * as ART from './art.js';
@@ -61,7 +61,7 @@ function trees(g) { // each one grown branch by branch
   const make = () => {
     const P = [], N = [], U = [], I = [];
     // one smooth tube through a list of points, so there are no cracks where the pieces meet
-    const tube = (pts, n, wrap, v) => { const s = P.length / 3; pts.forEach((k, j) => { if (j) v += k.p.distanceTo(pts[j - 1].p); const x = ring.clone().cross(k.d).normalize(), y = k.d.clone().cross(x); for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2, o = x.clone().multiplyScalar(Math.cos(t)).addScaledVector(y, Math.sin(t)); P.push(k.p.x + o.x * k.r, k.p.y + o.y * k.r, k.p.z + o.z * k.r); N.push(o.x, o.y, o.z); U.push(i / n * wrap, v); if (j && i < n) { const a = s + (j - 1) * (n + 1) + i, b = a + n + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } } }); return v; };
+    const tube = (pts, n, wrap, v) => { if (A.small) { if (pts[0].r < (A.phone ? .016 : .011)) return v; n = Math.min(n, 6); } const s = P.length / 3; pts.forEach((k, j) => { if (j) v += k.p.distanceTo(pts[j - 1].p); const x = ring.clone().cross(k.d).normalize(), y = k.d.clone().cross(x); for (let i = 0; i <= n; i++) { const t = i / n * Math.PI * 2, o = x.clone().multiplyScalar(Math.cos(t)).addScaledVector(y, Math.sin(t)); P.push(k.p.x + o.x * k.r, k.p.y + o.y * k.r, k.p.z + o.z * k.r); N.push(o.x, o.y, o.z); U.push(i / n * wrap, v); if (j && i < n) { const a = s + (j - 1) * (n + 1) + i, b = a + n + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } } }); return v; };
     const grow = (p, d, r, l, k, from) => {
       const n = k > 3 ? 4 : 3, pts = [from || { p, d: d.clone(), r }], shape = from || { n: r > .05 ? 9 : 5, wrap: r > .15 ? 2 : 1, v: 0 }; let q = p;
       for (let i = 0; i < n; i++) { q = q.clone().addScaledVector(d, l / n); r *= .87; const old = d; d = d.clone().add(new THREE.Vector3(rr(-.24, .24), rr(-.07, .16), rr(-.24, .24))).normalize(); pts.push({ p: q, d: old.clone().add(d).normalize(), r }); if (k > 0 && (i > 0 || k < 4) && rand() < .85) { const bd = d.clone().add(new THREE.Vector3(rr(-1, 1), rr(-.15, .6), rr(-1, 1))).normalize(); grow(q, bd, r * rr(.45, .66), l * rr(.55, .8), k - 1); } }

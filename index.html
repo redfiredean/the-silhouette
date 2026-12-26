@@ -7,6 +7,7 @@
 <meta name="description" content="Your daughter went into the Blackthorn mansion three months ago. Go and find her. Keep the light on.">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#000000">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32'/%3E%3Ccircle cx='10' cy='16' r='3' fill='%23f21'/%3E%3Ccircle cx='22' cy='16' r='3' fill='%23f21'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="assets/pics/icon.png"><link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="css/game.css">
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 </head>
@@ -34,17 +35,17 @@
 <section id="menu" class="screen">
   <h1 class="title" id="logo"></h1>
   <div class="nav"><button id="b-cont" hidden>Continue</button><button id="b-new">Go inside</button><button id="b-opt">Settings</button></div>
-  <div class="foot"><p class="warn">Contains blood, gore, jump scares and flashing lights. Not for little kids.<br>Best with headphones, in the dark.</p>
+  <div class="foot"><p class="warn">Contains blood, gore, jump scares and flashing lights. Not for little kids.<br>Best with headphones, in the dark.<span id="full" hidden><br>For full screen: tap Share, then Add to Home Screen.</span></p>
     <div class="controls desk"><span><i class="key">W</i><i class="key">A</i><i class="key">S</i><i class="key">D</i></span><span>Move</span><span><i class="key">Space</i></span><span>Sprint</span><span><i class="key">E</i></span><span>Interact or skip captions (or click)</span><span><i class="key">F</i></span><span>Flashlight</span><span><i class="key">R</i></span><span>Change battery</span><span><i class="key">Esc</i></span><span>Pause</span></div></div>
 </section>
 <section id="pause" class="screen">
   <div><h2>Paused</h2><div class="nav"><button id="b-res">Keep going</button><button id="b-ck">Restart from last clue</button><button id="b-quit">Quit</button></div></div>
-  <div class="opt"><label for="o-vol">Volume</label><input id="o-vol" type="range" min="0" max="1" step=".01"><label for="o-sens">Look speed</label><input id="o-sens" type="range" min=".3" max="3" step=".05"><label for="o-bri">Brightness</label><input id="o-bri" type="range" min=".75" max="1.6" step=".01"><span>Picture quality</span><div class="seg" id="o-q"><button data-q="low">Low</button><button data-q="medium">Mid</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div><span>Captions</span><div class="seg" id="o-cap"><button data-v="1">On</button><button data-v="0">Off</button></div><span>Camera shake</span><div class="seg" id="o-shake"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <div class="opt"><label for="o-vol">Volume</label><input id="o-vol" type="range" min="0" max="1" step=".01"><label for="o-sens">Look speed</label><input id="o-sens" type="range" min=".3" max="3" step=".05"><label for="o-bri">Brightness</label><input id="o-bri" type="range" min=".75" max="1.6" step=".01"><span>Picture quality</span><div class="seg" id="o-q"><button data-q="low">Low</button><button data-q="medium">Mid</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div><span>Captions</span><div class="seg" id="o-cap"><button data-v="1">On</button><button data-v="0">Off</button></div><span>Motion blur</span><div class="seg" id="o-blur"><button data-v="1">On</button><button data-v="0">Off</button></div><span>Camera shake</span><div class="seg" id="o-shake"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
 </section>
 <section id="dead" class="screen"><h2></h2><p></p><div class="nav"><button id="b-again">Try again</button><button id="b-dq">Quit</button></div></section>
 <section id="end" class="screen"><h2>End of level one</h2><p>She is alive. She is somewhere below you. And something down there knows how to knock.</p><div class="nav"><button id="b-end">Back to title</button></div></section>
 <section id="load" class="screen on"><div class="eyes"><i></i><i></i></div><p>Something is waking up</p></section>
-<div id="rotate">Turn your iPad sideways</div>
+<div id="rotate">Turn your screen sideways</div>
 <noscript>This game needs JavaScript turned on.</noscript>
 <script type="module" src="js/main.js"></script>
 </body>
