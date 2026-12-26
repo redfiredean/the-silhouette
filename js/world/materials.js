@@ -1,12 +1,14 @@
 // Every surface in the mansion. Scanned textures plus extra dirt, damp and wallpaper patterns on top.
 import * as THREE from 'three';
 import { A } from '../engine/assets.js';
+import { hookMaterials } from './gi.js';
 
 // Lights this close to a wall would burn a white hole in it, so cap how strong they get
-THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace('max( pow( lightDistance, decayExponent ), 0.01 )', 'max( pow( lightDistance, decayExponent ), 0.3 )');
+THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace('max( pow( lightDistance, decayExponent ), 0.01 )', 'max( pow( lightDistance, decayExponent ), 0.3 )').replace(/^/, 'float giOcc = 1.;\n'); // giOcc: how open the spot is, see gi.js
+hookMaterials();
 // Bounced torch light should make things glow, not leave shiny dots on wet floors and glass.
 // Bounce lamps are the only ones with a falloff of 1.6, so that's how the shader spots them.
-{ const k = 'lights_fragment_begin', s = THREE.ShaderChunk[k], call = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );'; const i = s.indexOf(call); if (i < 0) console.warn('Bounce light patch did not apply'); else THREE.ShaderChunk[k] = s.slice(0, i) + `{ vec3 keepSpec = reflectedLight.directSpecular; ${call} if ( abs( pointLight.decay - 1.6 ) < .02 ) reflectedLight.directSpecular = keepSpec; }` + s.slice(i + call.length); }
+{ const k = 'lights_fragment_begin', s = THREE.ShaderChunk[k], call = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );'; const i = s.indexOf(call); if (i < 0) console.warn('Bounce light patch did not apply'); else THREE.ShaderChunk[k] = s.slice(0, i) + `{ vec3 keepSpec = reflectedLight.directSpecular; directLight.color *= mix( 1., giOcc, .75 ); ${call} if ( abs( pointLight.decay - 1.6 ) < .02 ) reflectedLight.directSpecular = keepSpec; }` + s.slice(i + call.length); }
 export const M = {};
 export const shared = { tNoise: { value: null }, time: { value: 0 }, wet: { value: 0 } };
 let rs = 1234567; export const rand = () => { rs ^= rs << 13; rs ^= rs >>> 17; rs ^= rs << 5; return (rs >>> 0) / 4294967296; };

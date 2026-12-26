@@ -1,6 +1,6 @@
-// Sculpts The Silhouette and the player's gloved hands out of maths, then saves
+// Sculpts The Silhouette and Mr. Buttons out of maths, then saves
 // them as mesh files the game loads. Only needed if you want to CHANGE the shapes:
-//   node tools/sculpt.mjs monster   |   node tools/sculpt.mjs hands
+//   node tools/sculpt.mjs monster   |   node tools/sculpt.mjs plush
 import fs from 'fs';
 const OUT = new URL('../assets/data/', import.meta.url).pathname;
 
@@ -273,28 +273,6 @@ function monster() {
 }
 
 // =====================================================================
-//  PLAYER HANDS – worn leather gloves and a coat sleeve (nobody in particular)
-// =====================================================================
-function hands() {
-  // A fist wrapped round a handle running along Z. Handle centre = origin, radius given.
-  const fist = R => {
-    const F = [];
-    for (let i = 0; i < 4; i++) { const z = 0.033 - i * 0.0225, r = R + 0.0085, s = [1, 1.05, 1, .9][i], pt = a => V(Math.cos(a) * r * 1.02, Math.sin(a) * r, z + (i - 1.5) * -0.001); F.push([V(0.034, 0.024 + R * .3, z), pt(0.75), pt(-0.45), pt(-1.75), pt(-2.75), s]); }
-    return p => {
-      let d = box(p, V(R + 0.021, 0.004, -0.002), V(0.0135, 0.034, 0.043), 0.012); d = smin(d, ellip(p, V(R + 0.017, -0.022, 0.018), V(0.016, 0.022, 0.026)), 0.014);
-      for (const [a, b, c, e, f, s] of F) { let g = capsule(p, V(R + 0.020, 0.024, a[2]), b, 0.0108 * s, 0.0106 * s); g = smin(g, capsule(p, b, V(0.004, R + 0.0095, b[2]), 0.0106 * s, 0.0100 * s), 0.004); g = smin(g, capsule(p, V(0.004, R + 0.0095, b[2]), V(-R * 0.80, R * 0.62 + 0.004, b[2]), 0.0100 * s, 0.0092 * s), 0.004); g = smin(g, capsule(p, V(-R * 0.80, R * 0.62 + 0.004, b[2]), V(-R - 0.007, -0.006, b[2]), 0.0092 * s, 0.0082 * s), 0.004); g -= 0.0009 * Math.exp(-Math.pow((sphere(p, b, 0) - 0.012) / 0.0015, 2)); d = smin(d, g, 0.006); }
-      let t = capsule(p, V(R + 0.018, -0.022, 0.012), V(R * 0.6, -R - 0.012, 0.038), 0.0135, 0.0118); t = smin(t, capsule(p, V(R * 0.6, -R - 0.012, 0.038), V(-R * 0.55, -R - 0.008, 0.052), 0.0118, 0.0095), 0.005); d = smin(d, t, 0.010);
-      const w0 = V(R + 0.026, -0.006, -0.048), w1 = V(R + 0.050, -0.016, -0.115);
-      d = smin(d, capsule(p, w0, w1, 0.0225, 0.0265), 0.02); const cu = capsule(p, mixv(w0, w1, .62), mixv(w0, w1, .80), 0.0300); d = smin(d, cu, 0.006);      // glove cuff
-      d += 0.0007 * Math.sin(p[2] * 420 + Math.sin(p[1] * 160) * 1.4) * ss(0.03, 0.05, -p[2]) * (1 - ss(.10, .115, -p[2])) + 0.0004 * noise(p[0] * 260, p[1] * 260, p[2] * 260);
-      return d;
-    };
-  };
-  const sleeve = R => { const w1 = V(R + 0.044, -0.0135, -0.098), w2 = V(R + 0.150, -0.075, -0.42); return p => { const t = clamp(dot(sub(p, w1), sub(w2, w1)) / dot(sub(w2, w1), sub(w2, w1))); let d = capsule(p, w1, w2, 0.036, 0.056); d += 0.0032 * Math.sin(t * 46 + Math.sin(p[0] * 60) * 1.6 + p[1] * 40) * (0.35 + t); d = smax(d, -capsule(p, sub(w1, mul(norm(sub(w2, w1)), .06)), add(w1, mul(norm(sub(w2, w1)), .012)), 0.0315), 0.003); d = smax(d, -(dot(sub(p, w1), norm(sub(w2, w1))) + 0.012), 0.004); return d; }; };
-  const mk = (R, h) => ({ glove: mesh(fist(R), V(-0.05, -0.07, -0.15), V(0.12, 0.07, 0.085), h), sleeve: mesh(sleeve(R), V(-0.03, -0.17, -0.48), V(0.25, 0.09, -0.04), h * 1.7) });
-  const a = mk(0.0085, 0.0019); save('hand', {}, a);
-}
-// =====================================================================
 //  MR. BUTTONS - the nursery toy. Always smiling. Always facing you.
 // =====================================================================
 function plush() {
@@ -309,4 +287,4 @@ function plush() {
   const nose = mesh(p => sphere(p, V(0, 0.600, 0.148), 0.020), V(-.03, .57, .115), V(.03, .63, .18), 0.003); nose.tag = nose.ao.map(() => .75);
   save('plush', {}, { head: merge([tagH(mesh(head, V(-0.21, 0.43, -0.17), V(0.21, 0.83, 0.18), 0.0062)), ...parts, nose]), body: tagB(mesh(body, V(-0.30, -0.04, -0.13), V(0.30, 0.52, 0.46), 0.0080)) });
 }
-const what = process.argv[2], all = { monster, hands, plush }; if (all[what]) all[what](); else for (const f of Object.values(all)) f();
+const what = process.argv[2], all = { monster, plush }; if (all[what]) all[what](); else for (const f of Object.values(all)) f();

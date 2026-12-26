@@ -1,6 +1,7 @@
 // The "camera lens" of the game: everything that happens after the 3D scene is drawn.
 // Ambient occlusion, light beams, motion blur, depth of field, glow, colour grade, grain.
 import * as THREE from 'three';
+import { leaks } from '../world/leaks.js';
 
 const VERT = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`;
 const COMMON = `
@@ -63,7 +64,9 @@ export class Post {
           vec4 s = lightMat * vec4(p, 1.); s.xyz /= s.w; if (s.w < 0.) continue;
           float sh = texture(tShadow, vec3(s.xy, s.z - .0012));
           float nz = texture2D(tNoise, p.xz * .11 + vec2(t * .008, p.y * .13)).r * texture2D(tNoise, p.zy * .23 - vec2(t * .013, p.x * .07)).g;
-          acc += texture2D(tCookie, s.xy).rgb * sh * (.25 + nz * 2.6) / (ld * ld + .5) * smoothstep(.12, 1.1, d);
+          // soft rays: thicker and thinner streaks that all fan out from the bulb
+          vec2 q = s.xy - .5; float an = atan(q.y, q.x) / 6.2832, ray = texture2D(tNoise, vec2(an * 2. + t * .006, .13 + t * .004)).r * .55 + texture2D(tNoise, vec2(an * 5. - t * .008, .61)).g * .45; ray = mix(1., .25 + 2.1 * smoothstep(.38, .72, ray), .8 * smoothstep(.015, .13, length(q)));
+          acc += ray * texture2D(tCookie, s.xy).rgb * sh * (.25 + nz * 2.6) / (ld * ld + .5) * smoothstep(.12, 1.1, d);
         }
         gl_FragColor = vec4(acc * lightCol * st * on, -vp.z);
       }`, { ...D(), invView: { value: new THREE.Matrix4() }, lightMat: { value: new THREE.Matrix4() }, lightPos: { value: new THREE.Vector3() }, lightDir: { value: new THREE.Vector3() }, lightCol: { value: new THREE.Color() }, tShadow: { value: null }, tCookie: { value: null }, tNoise: { value: null }, t: { value: 0 }, on: { value: 0 }, cosA: { value: .8 } }, { STEPS: this.volSteps });
@@ -71,19 +74,19 @@ export class Post {
 
     // Mirrors the picture in wet floors and polished marble by tracing rays across the screen.
     this.mSSR = mat(DEPTH + `
-      uniform sampler2D tScene, tNoise; uniform mat4 invView, view, proj; uniform vec2 res; uniform float wet, polish, t, outdoor;
+      uniform sampler2D tScene, tNoise; uniform mat4 invView, view, proj; uniform vec2 res; uniform float wet, polish, t, outdoor; uniform vec3 leak[5];
       void main(){
         vec3 p = viewPos(vUv); float z = -p.z; gl_FragColor = vec4(0.); if (z > 26. || z < .7) return; float al = texture2D(tScene, vUv).a; if (al > .72 && al < .975) return;
         vec2 px = 1. / res; vec3 l = p - viewPos(vUv - vec2(px.x, 0.)), r = viewPos(vUv + vec2(px.x, 0.)) - p, d = p - viewPos(vUv - vec2(0., px.y)), u = viewPos(vUv + vec2(0., px.y)) - p;
         vec3 n = normalize(cross(abs(l.z) < abs(r.z) ? l : r, abs(d.z) < abs(u.z) ? d : u)); vec3 up = view[1].xyz; float flat_ = smoothstep(.93, .985, dot(n, up)); if (flat_ < .01) return;
-        vec3 wp = (invView * vec4(p, 1.)).xyz; float nz = texture2D(tNoise, wp.xz * .073).a, pud = wet * smoothstep(.52, .68, nz) * step(wp.y, .06), m = max(pud, polish * (.35 + .65 * texture2D(tNoise, wp.xz * .19).b) * step(wp.y, .03)); if (m < .02) return;
+        vec3 wp = (invView * vec4(p, 1.)).xyz; float nz = texture2D(tNoise, wp.xz * .073).a, pud = wet * smoothstep(.52, .68, nz) * step(wp.y, .06); for (int i = 0; i < 5; i++) pud = max(pud, (1. - outdoor) * step(abs(wp.y), .06) * (1. - smoothstep(leak[i].z * .55, leak[i].z * .85, length(wp.xz - leak[i].xy) + (nz - .5) * .2))); float m = max(pud, polish * (.35 + .65 * texture2D(tNoise, wp.xz * .19).b) * step(wp.y, .03)); if (m < .02) return;
         vec2 w = (texture2D(tNoise, wp.xz * .9 + t * .012).rg - texture2D(tNoise, wp.xz * 1.3 - t * .010).rg) * mix(.05, .014 + outdoor * .05, pud); vec3 nn = normalize(up + (view * vec4(w.x, 0., w.y, 0.)).xyz);
         vec3 v = normalize(p), rd = reflect(v, nn); float fr = .035 + .965 * pow(1. - max(dot(-v, nn), 0.), 5.);
         float st = .07 * (1. + z * .12), tt = st * (.4 + ign(gl_FragCoord.xy)); vec2 hit = vec2(-1.); float fade = 0.;
         for (int i = 0; i < 34; i++) { vec3 q = p + rd * tt; vec4 c = proj * vec4(q, 1.); if (c.w <= 0.) break; vec2 uv = c.xy / c.w * .5 + .5; if (uv.x < 0. || uv.x > 1. || uv.y < 0. || uv.y > 1.) break; float dz = linZ(texture2D(tDepth, uv).x), df = -q.z - dz; if (df > 0. && df < st * 2.4 + .12 && dz > .7) { float a = tt - st, b = tt; for (int k = 0; k < 5; k++) { float mm = (a + b) * .5; vec3 q2 = p + rd * mm; vec4 c2 = proj * vec4(q2, 1.); uv = c2.xy / c2.w * .5 + .5; if (-q2.z > linZ(texture2D(tDepth, uv).x)) b = mm; else a = mm; } hit = uv; fade = 1. - smoothstep(.6, 1., float(i) / 34.); break; } tt += st; st *= 1.13; }
         if (hit.x < 0.) return; vec2 e = smoothstep(vec2(0.), vec2(.09), hit) * smoothstep(vec2(1.), vec2(.91), hit); float k = clamp(fr * 3.2 + pud * .16, 0., .92) * m * flat_ * e.x * e.y * fade;
         gl_FragColor = vec4(min(texture2D(tScene, hit).rgb, vec3(30.)) * k, k);
-      }`, { ...D(), tScene: { value: null }, tNoise: { value: null }, invView: { value: new THREE.Matrix4() }, view: { value: new THREE.Matrix4() }, proj: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2() }, wet: { value: 0 }, polish: { value: 0 }, t: { value: 0 }, outdoor: { value: 0 } });
+      }`, { ...D(), tScene: { value: null }, tNoise: { value: null }, invView: { value: new THREE.Matrix4() }, view: { value: new THREE.Matrix4() }, proj: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2() }, wet: { value: 0 }, polish: { value: 0 }, t: { value: 0 }, outdoor: { value: 0 }, leak: { value: leaks.map(l => new THREE.Vector3(l.x, l.z, l.pud)) } });
     this.mSSRBlur = mat(`uniform sampler2D tex; uniform vec2 dir; void main(){ vec4 s = vec4(0.); float w = 0.; for (int i = -2; i <= 2; i++) { float k = exp(-float(i * i) * .35); s += texture2D(tex, vUv + dir * float(i)) * k; w += k; } gl_FragColor = s / w; }`, { tex: { value: null }, dir: { value: new THREE.Vector2() } });
 
     this.mComp = mat(DEPTH + `
@@ -190,7 +193,7 @@ export class Post {
     set(this.mAOBlur, { tex: this.rtAO2.texture }); this.mAOBlur.uniforms.dir.value.set(0, 1 / hh); this.pass(this.mAOBlur, this.rtAO);
     const sh = light?.shadow?.map?.depthTexture;
     set(this.mVol, { ...D, invView: camera.matrixWorld, t, on: sh && light.intensity > .01 ? 1 : 0 });
-    if (sh) { const u = this.mVol.uniforms; u.tShadow.value = sh; u.tCookie.value = light.map; u.lightMat.value.copy(light.shadow.matrix); light.getWorldPosition(u.lightPos.value); light.target.getWorldPosition(u.lightDir.value).sub(u.lightPos.value).normalize(); u.lightCol.value.copy(light.color).multiplyScalar(light.intensity * .00032); u.cosA.value = Math.cos(light.angle); }
+    if (sh) { const u = this.mVol.uniforms; u.tShadow.value = sh; u.tCookie.value = light.map; u.lightMat.value.copy(light.shadow.matrix); light.getWorldPosition(u.lightPos.value); light.target.getWorldPosition(u.lightDir.value).sub(u.lightPos.value).normalize(); u.lightCol.value.copy(light.color).multiplyScalar(light.intensity * .00034); u.cosA.value = Math.cos(light.angle); }
     this.pass(this.mVol, this.rtVol);
     set(this.mVolBlur, { tex: this.rtVol.texture }); this.mVolBlur.uniforms.dir.value.set(1.5 / hw, 0); this.pass(this.mVolBlur, this.rtVol2);
     set(this.mVolBlur, { tex: this.rtVol2.texture }); this.mVolBlur.uniforms.dir.value.set(0, 1.5 / hh); this.pass(this.mVolBlur, this.rtVol);

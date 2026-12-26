@@ -70,6 +70,8 @@ function staircase(B) {
   // panelled sides under the stairs
   for (const s of [-1, 1]) for (let i = 0; i < n; i++) { const a = z1 - i * dz, b = a - dz, y = i * dy; B.quad('wainscot', [s * x, 0, a], [s * x, 0, b], [s * x, y + dy, b], [s * x, y + dy, a], [s, 0, 0]); }
   for (const s of [-1, 1]) B.strip('trim', PROFILE.base, [s * x, 0, z1], [s * x, 0, z0], [s, 0, 0]);
+  // ...and a proper wall across the back, so you can't see up inside them
+  { const zb = z0 - .012, top = GAL - .26, n = [0, 0, -1]; B.quad('wainscot', [-x, 0, zb], [x, 0, zb], [x, 1.15, zb], [-x, 1.15, zb], n); B.quad('wallFoyer', [-x, 1.15, zb], [x, 1.15, zb], [x, top, zb], [-x, top, zb], n); for (const [p, y, m] of [[PROFILE.base, 0, 'trim'], [PROFILE.rail, 1.13, 'trim'], [PROFILE.crown, top, 'trim']]) B.strip(m, p, [-x, y, zb], [x, y, zb], n); for (const s of [-1, 1]) B.box('trimV', Math.min(s * x, s * (x - .11)), 0, zb - .035, Math.max(s * x, s * (x - .11)), top, zb + .03, { bevel: .008 }); }
   addFloor(-x, z0, x, z1, 0, (px, pz) => Math.min(GAL, (z1 - pz) / (z1 - z0) * GAL + dy * .5));
   // balcony
   const G = GAL, t = .26, gx = 5.4, zb = -1.87; const slab = (x0, z0_, x1, z1_) => { B.quad('floorHall', [x0, G, z0_], [x1, G, z0_], [x1, G, z1_], [x0, G, z1_], [0, 1, 0]); B.quad('ceilingFoyer', [x0, G - t, z0_], [x1, G - t, z0_], [x1, G - t, z1_], [x0, G - t, z1_], [0, -1, 0]); addFloor(x0, z0_, x1, z1_, G); addSolid((x0 + x1) / 2, (z0_ + z1_) / 2, (x1 - x0) / 2, (z1_ - z0_) / 2, G - t, G - .02, 0, { color: 0x5a4a40 }); };

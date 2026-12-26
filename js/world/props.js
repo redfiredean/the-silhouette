@@ -7,6 +7,7 @@ import { groups, windows, MOON } from './mansion.js';
 import { GAL, STAIR, ROOMS } from './layout.js';
 import { addSolid, moveSolid, addFloor, Body } from '../engine/physics.js';
 import * as ART from './art.js';
+import { buildLeaks, leaks } from './leaks.js';
 
 export const doors = {}, practicals = [], clues = {}, batterySpots = [], special = {}, shafts = [];
 const D2R = Math.PI / 180, G = r => (groups[r] ??= new THREE.Group());
@@ -47,7 +48,7 @@ export function setDoor(d) { const a = d.base + d.ang; d.piv.rotation.y = a; d.s
 export function stepDoors(dt, creak) { for (const k in doors) { const d = doors[k]; if (d.frozen) continue; const f = (d.target - d.ang) * (d.fast ? 60 : 13) - d.vel * (d.fast ? 5 : 5.2); d.vel += f * dt; const o = d.ang; d.ang += d.vel * dt; if (Math.abs(d.ang) > d.max + .06) { d.ang = Math.sign(d.ang) * (d.max + .06); d.vel *= -.25; } if (d.target === 0 && o !== 0 && d.ang * o < 0) { d.ang = 0; d.vel *= Math.abs(d.vel) > .6 ? -.12 : 0; } if (Math.abs(d.ang - o) > 1e-5) { setDoor(d); creak?.(d, Math.abs(d.vel)); } } }
 
 export function buildProps(scene) {
-  const B = new Builder(); buildDoors(); foyer(B); parlor(B); dining(B); kitchen(B); library(B); hall(B); nursery(B); servant(B); dressWindows(); extras(); B.finish(groups);
+  const B = new Builder(); buildDoors(); foyer(B); parlor(B); dining(B); kitchen(B); library(B); hall(B); nursery(B); servant(B); dressWindows(); extras(); B.finish(groups); buildLeaks(G); room = 'dining'; put('brass_pot_01', leaks[3].x, leaks[3].z, 30, { s: 1.15, solid: false });
   for (const k in groups) { if (!groups[k].parent) scene.add(groups[k]); groups[k].updateMatrixWorld(true); }
   special.debris.visible = false;
 }
