@@ -15,16 +15,19 @@ function shrink(t, max) { // redraw a picture smaller before it reaches the grap
   const i = t.image; if (!i || Math.max(i.width, i.height) <= max) return t; const k = max / Math.max(i.width, i.height), c = document.createElement('canvas'); c.width = i.width * k; c.height = i.height * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); i.close?.(); t.image = c; t.source = new THREE.TextureSource(c); t.needsUpdate = true; return t;
 }
 
+// The internet hiccups. Ask for a file up to four times, waiting a bit longer each time, before giving up on it
+export const again = async (f, tries = 4) => { for (let i = 1; ; i++) { try { return await f(); } catch (e) { if (i >= tries) throw e; await new Promise(r => setTimeout(r, 500 * i * i)); } } };
+export const get = async url => { const r = await fetch(url); if (!r.ok) throw new Error(r.status + ' ' + url); return r; };
 export async function loadAll(onProgress, maxAniso = 8) {
   const DIR = A.small ? 'assets/small/' : 'assets/'; const jobs = []; const tl = new THREE.TextureLoader(), gl = new GLTFLoader(); let done = 0, failed = [];
   const track = (p, name) => p.then(v => v, e => { failed.push(name); console.error('Could not load', name, e); return null; }).finally(() => { done++; onProgress(done / jobs.length); });
   for (const [n, size] of Object.entries(TEX)) for (const k of ['diff', 'nor', 'arm']) jobs.push([`${n}_${k}`, () => tl.loadAsync(`${DIR}textures/${n}_${k}.jpg`).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / size, 1 / size); t.anisotropy = maxAniso; if (k === 'diff') t.colorSpace = THREE.SRGBColorSpace; A.tex[`${n}_${k}`] = A.lite ? shrink(t, 256) : t; })]);
   for (const m of MODELS) jobs.push([m, () => gl.loadAsync(`${DIR}models/${m}.glb`).then(g => { if (A.lite) { const seen = new Set(); g.scene.traverse(o => { const mt = o.material; if (mt) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (mt[k] && !seen.has(mt[k])) { seen.add(mt[k]); shrink(mt[k], 128); } }); } g.scene.traverse(o => { if (o.isMesh) prepMesh(o, m, maxAniso); }); g.scene.updateMatrixWorld(true); g.scene.userData.box = new THREE.Box3().setFromObject(g.scene); A.models[m] = g.scene; })]);
-  for (const d of DATA) jobs.push([d, async () => { const [j, b] = await Promise.all([fetch(`assets/data/${d}.json`).then(r => r.json()), fetch(`assets/data/${d}.bin`).then(r => r.arrayBuffer())]); A.data[d] = { j, b }; }]);
+  for (const d of DATA) jobs.push([d, async () => { const [j, b] = await Promise.all([get(`assets/data/${d}.json`).then(r => r.json()), get(`assets/data/${d}.bin`).then(r => r.arrayBuffer())]); A.data[d] = { j, b }; }]);
   jobs.push(['wren', () => new Promise((ok, no) => { const i = new Image(); i.onload = () => { A.wren = i; ok(); }; i.onerror = no; i.src = 'assets/pics/wren.jpg'; })]);
   jobs.push(['fonts', () => Promise.all(['16px Garamond', 'italic 16px Garamond', '16px Jost', '16px Handwriting', '16px Typewriter', '16px Newspaper', '700 16px Headline'].map(f => document.fonts.load(f)))]);
   // a few at a time so slower connections don't choke
-  const queue = jobs.map(([n, f]) => () => track(f(), n)); await Promise.all(Array.from({ length: A.small ? 5 : 10 }, async () => { while (queue.length) await queue.shift()(); }));
+  const queue = jobs.map(([n, f]) => () => track(again(f), n)); await Promise.all(Array.from({ length: A.small ? 5 : 10 }, async () => { while (queue.length) await queue.shift()(); }));
   if (failed.length) throw new Error('Missing files: ' + failed.join(', ')); plainTorch(A.models.small_plastic_torch);
 }
 // The scanned flashlight is bright yellow with a big logo. Make it plain black plastic, and take off the wrist strap

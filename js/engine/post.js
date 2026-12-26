@@ -123,7 +123,7 @@ export class Post {
       void main(){ vec3 c = vec3(0.); for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) c += texture2D(low, vUv + vec2(x, y) * px).rgb * (x == 0 ? 2. : 1.) * (y == 0 ? 2. : 1.); gl_FragColor = vec4(mix(texture2D(tex, vUv).rgb, c / 16., mixk), 1.); }`, { tex: { value: null }, low: { value: null }, px: { value: new THREE.Vector2() }, mixk: { value: .6 } });
 
     this.mFinal = mat(`
-      uniform sampler2D tex, tBloom, tSoft, tSoft2, tNoise; uniform vec2 res; uniform float glow, outdoor; uniform float t, exposure, bloom, dof, focus, focusRange, vignette, grain, ca, sat, dread, blood, fade, white, wake, warp, brightness;
+      uniform sampler2D tex, tBloom, tSoft, tSoft2, tNoise; uniform vec2 res; uniform mat4 invProj, invView; uniform float glow, outdoor; uniform float t, exposure, bloom, dof, focus, focusRange, vignette, grain, ca, sat, dread, blood, fade, white, wake, warp, brightness;
       vec3 agx(vec3 v){ // filmic curve: keeps bright torch light from going neon
         const mat3 m = mat3(0.842479062253094, 0.0423282422610123, 0.0423756549057051, 0.0784335999999992, 0.878468636469772, 0.0784336, 0.0792237451477643, 0.0791661274605434, 0.879142973793104);
         const mat3 mi = mat3(1.19687900512017, -0.0528968517574562, -0.0529716355144438, -0.0980208811401368, 1.15190312990417, -0.0980434501171241, -0.0990297440797205, -0.0989611768448433, 1.15107367264116);
@@ -132,8 +132,10 @@ export class Post {
         v = pow(max(v, 0.), vec3(1.28)) * 1.06; float l = dot(v, vec3(.2126, .7152, .0722)); v = l + (v - l) * 1.34; v = mi * v; return clamp(v, 0., 1.); }
       float bloodH(vec2 q){ float a = texture2D(tNoise, q * .42 + .13).r, b = texture2D(tNoise, q * 1.35).g, c = texture2D(tNoise, q * 3.7 + .4).b; float wx = q.x + (a - .5) * .05 + (c - .5) * .012; float dr = texture2D(tNoise, vec2(wx * 2.6, .37 + q.y * .05)).a, ln = texture2D(tNoise, vec2(wx * 2.1 + .5, .71)).r; dr = smoothstep(.5, .9, dr) * smoothstep(ln * .9 - .1, ln * .9 + .25, q.y + t * .0); vec2 k = (vUv - .5) * vec2(1.0, 1.1); return dot(k, k) * 1.75 + a * .62 + b * .34 + c * .035 + dr * .52; }
       vec3 grab(vec2 uv){
-        vec4 a = texture2D(tex, uv); if (dof < .001) return a.rgb;
-        float coc = clamp((abs(a.a - focus) - focusRange * .25) / focusRange, 0., 1.) * dof; vec3 s1 = texture2D(tSoft, uv).rgb, s2 = texture2D(tSoft2, uv).rgb;
+        vec4 a = texture2D(tex, uv); float past = 0.; // indoors, anything beyond the walls is seen through a sheer drape and wet old glass, so it goes soft
+        if (outdoor < .5) { vec4 q = invProj * vec4(uv * 2. - 1., 1., 1.); vec3 w = (invView * vec4(q.xyz / -q.z * a.a, 1.)).xyz; past = max(max(step(17.35, abs(w.x)), step(10.35, w.z)), step(w.z, -12.35) * step(1.6, abs(w.x - 3.5))) * step(invView[3].x, 50.); }
+        if (dof < .001 && past < .5) return a.rgb;
+        float coc = max(clamp((abs(a.a - focus) - focusRange * .25) / focusRange, 0., 1.) * dof, past * .62); vec3 s1 = texture2D(tSoft, uv).rgb, s2 = texture2D(tSoft2, uv).rgb;
         return coc < .5 ? mix(a.rgb, s1, coc * 2.) : mix(s1, s2, coc * 2. - 1.); }
       void main(){
         vec2 c = vUv - .5; float asp = res.x / res.y, r2 = dot(c * vec2(asp, 1.) , c * vec2(asp, 1.));
@@ -167,7 +169,7 @@ export class Post {
         if (wake > .001) { float lid = abs(c.y) * 2.; col *= smoothstep(1. - wake * 1.02, .97 - wake * 1.35, lid); }
         col = mix(col, vec3(1.), white); col *= fade;
         gl_FragColor = vec4(col + (hash(gl_FragCoord.xy) - .5) / 255., 1.);
-      }`, { tex: { value: null }, tBloom: { value: null }, tSoft: { value: null }, tSoft2: { value: null }, tNoise: { value: null }, res: { value: new THREE.Vector2() }, t: { value: 0 }, glow: { value: .30 }, outdoor: { value: 0 }, ...Object.fromEntries(['exposure', 'bloom', 'dof', 'focus', 'focusRange', 'vignette', 'grain', 'ca', 'sat', 'dread', 'blood', 'fade', 'white', 'wake', 'warp', 'brightness'].map(k => [k, { value: 0 }])) });
+      }`, { tex: { value: null }, tBloom: { value: null }, tSoft: { value: null }, tSoft2: { value: null }, tNoise: { value: null }, res: { value: new THREE.Vector2() }, t: { value: 0 }, glow: { value: .30 }, invProj: { value: null }, invView: { value: null }, outdoor: { value: 0 }, ...Object.fromEntries(['exposure', 'bloom', 'dof', 'focus', 'focusRange', 'vignette', 'grain', 'ca', 'sat', 'dread', 'blood', 'fade', 'white', 'wake', 'warp', 'brightness'].map(k => [k, { value: 0 }])) });
     this.mCopy = mat(`uniform sampler2D tex; void main(){ gl_FragColor = vec4(texture2D(tex, vUv).rgb, 1.); }`, { tex: { value: null } });
   }
 
@@ -212,7 +214,7 @@ export class Post {
 
     let src = this.rtComp; for (let i = 0; i < 7; i++) { set(this.mDown, { tex: src.texture, karis: i === 0 ? 1 : 0 }); this.mDown.uniforms.px.value.set(1 / src.width, 1 / src.height); this.pass(this.mDown, this.down[i]); src = this.down[i]; }
     for (let i = 5; i >= 0; i--) { set(this.mUp, { tex: this.down[i].texture, low: src.texture, mixk: .62 }); this.mUp.uniforms.px.value.set(1 / src.width, 1 / src.height); this.pass(this.mUp, this.up[i]); src = this.up[i]; }
-    set(this.mFinal, { tex: this.rtComp.texture, tBloom: this.up[0].texture, tSoft: this.down[1].texture, tSoft2: this.up[2].texture, t: t % 100, outdoor: p.outdoor }); this.mFinal.uniforms.res.value.set(this.w, this.h);
+    set(this.mFinal, { tex: this.rtComp.texture, tBloom: this.up[0].texture, tSoft: this.down[1].texture, tSoft2: this.up[2].texture, t: t % 100, outdoor: p.outdoor, invProj: inv, invView: camera.matrixWorld }); this.mFinal.uniforms.res.value.set(this.w, this.h);
     for (const k of ['exposure', 'bloom', 'dof', 'focus', 'focusRange', 'vignette', 'grain', 'ca', 'sat', 'dread', 'blood', 'fade', 'white', 'wake', 'warp', 'brightness']) this.mFinal.uniforms[k].value = p[k];
     this.pass(this.mFinal, null); r.shadowMap.autoUpdate = sm;
   }

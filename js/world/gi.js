@@ -2,6 +2,7 @@
 // The house is filled with a grid of points 25cm apart. Each one remembers how much candlelight and moonlight reaches it
 // after bouncing around, which way it comes from, and how boxed-in it is. Every surface looks up the points next to it.
 import * as THREE from 'three';
+import { again, get } from '../engine/assets.js';
 import { ROOMS } from './layout.js';
 const blank = () => { const t = new THREE.Data3DTexture(new Uint8Array(4), 1, 1, 1); t.needsUpdate = true; return t; };
 const RM = Object.keys(ROOMS).filter(k => k !== 'basement').map(k => ROOMS[k]), RK = Object.keys(ROOMS).filter(k => k !== 'basement'); // (kept as plain numbers: graphics chips only allow 16 pictures per surface, and we use them all)
@@ -22,7 +23,7 @@ export function hookMaterials() {
 }
 let power = null, now = {};
 export async function loadGI() {
-  const [j, b] = await Promise.all([fetch('assets/data/gi.json').then(r => r.json()), fetch('assets/data/gi.bin').then(r => r.arrayBuffer())]); const n = j.n[0] * j.n[1] * j.n[2] * 4;
+  const [j, b] = await again(() => Promise.all([get('assets/data/gi.json').then(r => r.json()), get('assets/data/gi.bin').then(r => r.arrayBuffer())])); const n = j.n[0] * j.n[1] * j.n[2] * 4;
   const mk = o => { const t = new THREE.Data3DTexture(new Uint8Array(b, o, n), ...j.n); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t; }; giU.giA.value = mk(0); giU.giB.value = mk(n); giU.giP.value = j.lamp; giU.giLo.value.fromArray(j.lo); giU.giSize.value.fromArray(j.size); giU.moon = j.moon; giU.giOn.value = 1;
 }
 // lamps that go out take their bounced light with them; lightning floods in through the windows
