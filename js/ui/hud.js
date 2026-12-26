@@ -1,0 +1,25 @@
+// Captions, prompts, battery, menus. Everything drawn on top of the game.
+import { audio } from '../audio/audio.js';
+import { input } from '../engine/input.js';
+const $ = s => document.querySelector(s), wait = ms => new Promise(r => setTimeout(r, ms));
+export const LOGO = `<small>The</small>S<svg viewBox="0 0 36 150" aria-label="I"><path fill="#e9e2d3" d="M18 0c5 0 8 5 8 12 0 6-2 11-5 14v4c6 1 9 4 10 9l3 38c.4 7-.8 15-1 22l-1.600 9-1-9c-.6-9-1-17-2.400-24l-3-22-1 22 2.500 34c.6 11 .6 22 1.500 36l3 5h-9l-1.500-6-1.800-40-2-14-2 14-1.800 40-1.500 6h-9l3-5c.9-14 .9-25 1.500-36l2.500-34-1-22-3 22c-1.400 7-1.800 15-2.400 24l-1 9-1.600-9c-.2-7-1.400-15-1-22l3-38c1-5 4-8 10-9v-4c-3-3-5-8-5-14 0-7 3-12 7.500-12z"/><circle class="eye" cx="14.600" cy="12" r="1.900"/><circle class="eye" cx="21.400" cy="12" r="1.900"/></svg>LHOUETTE`;
+class Hud {
+  constructor() { this.captions = true; this.last = {}; this.capId = 0; }
+  init() { $('#logo').innerHTML = LOGO; }
+  show(id, v) { $(id).classList.toggle('on', v); }
+  screen(id) { document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === id)); }
+  progress(p, msg) { $('#load').style.setProperty('--p', p); if (msg) $('#load p').textContent = msg; }
+  error(m) { const p = $('#load p'); p.className = 'err'; p.textContent = m; this.screen('load'); }
+  // One caption: words drift in one after another, then blur away
+  say(who, text, secs) { const box = $('#cap'), id = ++this.capId; for (const o of [...box.children]) this.fade(o); if (!this.captions && who !== 'force') return; const d = document.createElement('div'); d.className = 'line ' + ({ WREN: 'wren', RECORDING: 'tape', DETECTIVE: 'det' }[who] || ''); if (who && who !== 'YOU') { const w = document.createElement('span'); w.className = 'who'; w.textContent = { WREN: 'WREN, WRITING', RECORDING: 'WREN, ON TAPE', DETECTIVE: 'DETECTIVE' }[who] || who; d.append(w); } const ws = text.split(' '), per = Math.min(95, secs * 480 / ws.length); ws.forEach((w, i) => { const s = document.createElement('span'); s.className = 'w'; s.textContent = w + (i < ws.length - 1 ? ' ' : ''); s.style.animationDelay = `${120 + i * per}ms`; d.append(s); }); setTimeout(() => { if (id === this.capId) box.append(d); }, box.children.length ? 260 : 0); setTimeout(() => this.fade(d), secs * 1000 + 250); }
+  fade(d) { if (d.gone) return; d.gone = true; d.classList.add('out'); [...d.querySelectorAll('.w')].forEach((w, i) => { w.style.animationDelay = `${i * 12}ms`; }); setTimeout(() => d.remove(), 700); }
+  clearCaps() { this.capId++; $('#cap').replaceChildren(); }
+  prompt(t) { if (t === this.last.p) return; this.last.p = t; const e = $('#prompt'); e.classList.toggle('on', !!t); if (t) e.querySelector('.t').textContent = t; $('#dot').classList.toggle('hot', !!t); $('#t-use').classList.toggle('on', !!t); }
+  battery(v, sp, has) { const b = $('#bat'), k = Math.round(v * 40) + '|' + sp + '|' + has; if (k === this.last.b) return; this.last.b = k; b.style.visibility = has ? '' : 'hidden'; b.querySelector('.fill').style.transform = `scaleX(${v})`; b.classList.toggle('low', v < .16); b.querySelector('.sp').innerHTML = '<i></i>'.repeat(sp); b.classList.toggle('tipon', sp > 0 && v < .3); $('#t-reload').classList.toggle('on', sp > 0 && v < .85); }
+  objective(t, sub = '', urgent = false, hold = 7) { const o = $('#obj'); clearTimeout(this.ot); this.obj = [t, sub, urgent]; o.classList.remove('on'); setTimeout(() => { o.querySelector('b').textContent = t; o.querySelector('span').textContent = sub; o.classList.toggle('urgent', urgent); o.classList.add('on'); }, 350); this.ot = setTimeout(() => o.classList.remove('on'), hold * 1000 + 350); }
+  found(title, n, total) { const f = $('#found'); f.querySelector('b').textContent = title; f.querySelector('.pips').innerHTML = Array.from({ length: total }, (_, i) => `<i class="${i < n ? 'y' : ''}"></i>`).join(''); f.classList.add('on'); clearTimeout(this.ft); this.ft = setTimeout(() => f.classList.remove('on'), 4200); }
+  card() { const c = $('#card'); c.innerHTML = `<div class="title">${LOGO}</div>`; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); }
+  skip(fn) { const s = $('#skip'); s.classList.toggle('on', !!fn); s.onclick = fn || null; this.skipFn = fn; }
+  on(id, f) { $(id).addEventListener('click', e => { audio.unlock(); audio.play('click', { vol: .3, wet: .2 }); f(e); }); }
+}
+export const hud = new Hud(); export { $, wait };

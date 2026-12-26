@@ -1,0 +1,45 @@
+// Loads every picture, model and sculpt, and reports progress for the loading screen.
+import * as THREE from 'three';
+import { GLTFLoader } from '../../lib/loaders/GLTFLoader.js';
+
+export const TEX = { // name: [size in metres, files]
+  decrepit_wallpaper: 2.5, dark_paneled_wood: 1.4, checkered_pavement_tiles: 2.6, herringbone_parquet: 2.6, wood_floor_worn: 2, old_wooden_floor_01: 2, mossy_cobblestone: 2, stone_brick_wall_001: 2.5, brown_mud_leaves_01: 2.2,
+  worn_plaster_wall: 1.8, damaged_plaster: 1.85, peeling_painted_wall: 1.8, diagonal_parquet: 2.36, worn_tile_floor: 2, long_white_tiles: 1.27, blue_plaster_weathered: 2, blue_painted_planks: 1, wooden_panels: 2.1, dark_wood: 1.6, castle_brick_07: 2.5, medieval_blocks_03: 2, roof_slates_02: 3, bark_brown_02: 1, quatrefoil_jacquard_fabric: .28, velour_velvet: .28, dirty_carpet: .6, weathered_planks: 2, white_plaster_rough_01: 1.6, rusty_metal_04: 2, brown_leather: .4, wood_cabinet_worn_long: 1, old_wood_floor: 3,
+};
+export const MODELS = 'ArmChair_01 ClassicConsole_01 GothicCabinet_01 GothicCommode_01 Rockingchair_01 Sofa_01 sofa_02 sofa_03 vintage_cabinet_01 vintage_grandfather_clock_01 wooden_bookshelf_worn gothic_coffee_table round_wooden_table_01 painted_wooden_cabinet large_castle_door Television_01 GreenChair_01 vintage_flashlight Camera_01 portable_cassette_player gothic_statue side_table_tall_01 painted_wooden_chair_01 painted_wooden_table painted_wooden_shelves Chandelier_03 lantern_chandelier_01 vintage_oil_lamp brass_candleholders antique_ceramic_vase_01 fancy_picture_frame_01 fancy_picture_frame_02 hanging_picture_frame_03 marble_bust_01 mantel_clock_01 ornate_mirror_01 bull_head horse_statue_01 standing_picture_frame_01 brass_goblets brass_pan_01 brass_pot_01 tea_set_01 wine_bottles_01 wooden_crate_01 cardboard_box_01 wicker_basket_01 vintage_suitcase old_bed_frame wheelchair_01 spinning_wheel_01 rubber_duck_toy carved_wooden_elephant electric_stove wooden_hammer_01 street_rat large_iron_gate street_lamp_02 painted_wooden_stool binder_notebook desk_lamp_arm_01 covered_car'.split(' ');
+const DATA = ['silhouette', 'hand', 'plush'];
+
+export const A = { tex: {}, models: {}, data: {}, small: false }; // small = shrink pictures for iPad memory
+
+function shrink(t, max) { // redraw a picture smaller before it reaches the graphics chip
+  const i = t.image; if (!i || Math.max(i.width, i.height) <= max) return t; const k = max / Math.max(i.width, i.height), c = document.createElement('canvas'); c.width = i.width * k; c.height = i.height * k; c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); i.close?.(); t.image = c; t.source = new THREE.TextureSource(c); t.needsUpdate = true; return t;
+}
+
+export async function loadAll(onProgress, maxAniso = 8) {
+  const jobs = []; const tl = new THREE.TextureLoader(), gl = new GLTFLoader(); let done = 0, failed = [];
+  const track = (p, name) => p.then(v => v, e => { failed.push(name); console.error('Could not load', name, e); return null; }).finally(() => { done++; onProgress(done / jobs.length); });
+  for (const [n, size] of Object.entries(TEX)) for (const k of ['diff', 'nor', 'arm']) jobs.push([`${n}_${k}`, () => tl.loadAsync(`assets/textures/${n}_${k}.jpg`).then(t => { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(1 / size, 1 / size); t.anisotropy = maxAniso; if (k === 'diff') t.colorSpace = THREE.SRGBColorSpace; A.tex[`${n}_${k}`] = A.small ? shrink(t, Math.max(t.image.width / 2, 512)) : t; })]);
+  for (const m of MODELS) jobs.push([m, () => gl.loadAsync(`assets/models/${m}.glb`).then(g => { if (A.small) { const seen = new Set(); g.scene.traverse(o => { const mt = o.material; if (mt) for (const k of ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap']) if (mt[k] && !seen.has(mt[k])) { seen.add(mt[k]); shrink(mt[k], 512); } }); } g.scene.traverse(o => { if (o.isMesh) prepMesh(o, m, maxAniso); }); g.scene.updateMatrixWorld(true); g.scene.userData.box = new THREE.Box3().setFromObject(g.scene); A.models[m] = g.scene; })]);
+  for (const d of DATA) jobs.push([d, async () => { const [j, b] = await Promise.all([fetch(`assets/data/${d}.json`).then(r => r.json()), fetch(`assets/data/${d}.bin`).then(r => r.arrayBuffer())]); A.data[d] = { j, b }; }]);
+  jobs.push(['fonts', () => Promise.all(['16px Garamond', 'italic 16px Garamond', '16px Jost', '16px Handwriting', '16px Typewriter', '16px Newspaper', '700 16px Headline'].map(f => document.fonts.load(f)))]);
+  // a few at a time so slower connections don't choke
+  const queue = jobs.map(([n, f]) => () => track(f(), n)); await Promise.all(Array.from({ length: 10 }, async () => { while (queue.length) await queue.shift()(); }));
+  if (failed.length) throw new Error('Missing files: ' + failed.join(', '));
+}
+function prepMesh(o, name, aniso) {
+  o.castShadow = o.receiveShadow = true; const m = o.material; m.envMapIntensity = 1;
+  for (const k of ['map', 'normalMap', 'roughnessMap']) if (m[k]) m[k].anisotropy = Math.min(4, aniso);
+  const n = m.name || ''; if (/glass/.test(n)) { m.transparent = true; m.opacity = .16; m.roughness = .08; m.metalness = 0; m.color.set(0x889090); m.depthWrite = false; o.castShadow = false; if (m.transmission) m.transmission = 0; }
+}
+// A copy of a model that shares its textures and shape
+export function clone(name) { const s = A.models[name]; if (!s) throw new Error('No model ' + name); const c = s.clone(true); c.userData = { box: s.userData.box, id: name }; return c; }
+
+// Turn one of our own sculpts into geometry
+export function sculptGeo(name, part) {
+  const { j, b } = A.data[name], g = j.groups[part], geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(b, g.pos.o, g.pos.n), 3)); geo.setAttribute('normal', new THREE.BufferAttribute(new Int16Array(b, g.nor.o, g.nor.n), 3, true)); geo.setIndex(new THREE.BufferAttribute(new Uint32Array(b, g.idx.o, g.idx.n), 1));
+  const n = g.pos.n / 3, ao = new Uint8Array(b, g.ao.o, g.ao.n), tag = g.tag ? new Uint8Array(b, g.tag.o, g.tag.n) : null, at = new Float32Array(n * 2); for (let i = 0; i < n; i++) { at[i * 2] = ao[i] / 255; at[i * 2 + 1] = tag ? tag[i] / 255 : 0; }
+  geo.setAttribute('aoTag', new THREE.BufferAttribute(at, 2));
+  if (g.si) { geo.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint8Array(b, g.si.o, g.si.n), 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(new Uint16Array(b, g.sw.o, g.sw.n), 4, true)); }
+  return geo;
+}
