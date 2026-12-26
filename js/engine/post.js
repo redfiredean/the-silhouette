@@ -87,7 +87,7 @@ export class Post {
     this.mSSRBlur = mat(`uniform sampler2D tex; uniform vec2 dir; void main(){ vec4 s = vec4(0.); float w = 0.; for (int i = -2; i <= 2; i++) { float k = exp(-float(i * i) * .35); s += texture2D(tex, vUv + dir * float(i)) * k; w += k; } gl_FragColor = s / w; }`, { tex: { value: null }, dir: { value: new THREE.Vector2() } });
 
     this.mComp = mat(DEPTH + `
-      uniform sampler2D tScene, tAO, tVol, tSSR; uniform mat4 invView, reproj; uniform vec2 res, objVel; uniform float ao, blur, fogDensity, fogHeight, beam; uniform vec3 fogColor;
+      uniform sampler2D tScene, tAO, tVol, tSSR; uniform mat4 invView, reproj; uniform vec2 res, objVel; uniform float ao, blur, fogDensity, fogHeight, beam, outdoor; uniform vec3 fogColor;
       vec3 shade(vec2 uv){ return texture2D(tScene, uv).rgb; }
       void main(){
         float d = texture2D(tDepth, vUv).x, z = linZ(d); vec4 ndc = vec4(vec3(vUv, d) * 2. - 1., 1.);
@@ -106,9 +106,11 @@ export class Post {
         float o = mix(1., texture2D(tAO, vUv).x, ao * (1. - vm)); c *= mix(vec3(o), vec3(1.), (1. - o) * .12 * c);
         vec4 wp = invProj * ndc; vec3 wv = (invView * vec4(wp.xyz / wp.w, 1.)).xyz, ro = invView[3].xyz; float L = length(wv - ro);
         float f = 1. - exp(-L * fogDensity); if (fogHeight > 0.) f = max(f, (1. - exp(-L * fogDensity * 5.)) * smoothstep(fogHeight, -.4, wv.y));
-        if (d > .99999) f = .22; c = mix(c, fogColor, clamp(f, 0., 1.)); c += texture2D(tVol, vUv).rgb * beam;
+        // outside, far land and low sky melt into the same mist, so you never see where the world stops
+        if (d > .99999) f = mix(.22, .97, outdoor * (1. - smoothstep(.03, .32, (wv.y - ro.y) / L))); else f = max(f, outdoor * .97 * smoothstep(28., 52., L));
+        c = mix(c, fogColor, clamp(f, 0., 1.)); c += texture2D(tVol, vUv).rgb * beam;
         gl_FragColor = vec4(min(max(c, vec3(0.)), vec3(200.)), z);
-      }`, { ...D(), tScene: { value: null }, tAO: { value: null }, tVol: { value: null }, tSSR: { value: null }, invView: { value: new THREE.Matrix4() }, reproj: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2() }, objVel: { value: this.objVel }, ao: { value: 1 }, blur: { value: 1 }, fogColor: { value: this.params.fogColor }, fogDensity: { value: 0 }, fogHeight: { value: 0 }, beam: { value: 1 } }, { TAPS: 10, OBJBLUR: 1, SSR: 1 });
+      }`, { ...D(), tScene: { value: null }, tAO: { value: null }, tVol: { value: null }, tSSR: { value: null }, invView: { value: new THREE.Matrix4() }, reproj: { value: new THREE.Matrix4() }, res: { value: new THREE.Vector2() }, objVel: { value: this.objVel }, ao: { value: 1 }, blur: { value: 1 }, fogColor: { value: this.params.fogColor }, fogDensity: { value: 0 }, fogHeight: { value: 0 }, beam: { value: 1 }, outdoor: { value: 0 } }, { TAPS: 10, OBJBLUR: 1, SSR: 1 });
 
     this.mDown = mat(`uniform sampler2D tex; uniform vec2 px; uniform float karis;
       vec3 s(vec2 o){ return texture2D(tex, vUv + o * px).rgb; } vec3 k(vec3 c){ return karis > .5 ? c / (1. + max(c.r, max(c.g, c.b)) * .25) : c; }
@@ -188,7 +190,7 @@ export class Post {
     set(this.mAOBlur, { tex: this.rtAO2.texture }); this.mAOBlur.uniforms.dir.value.set(0, 1 / hh); this.pass(this.mAOBlur, this.rtAO);
     const sh = light?.shadow?.map?.depthTexture;
     set(this.mVol, { ...D, invView: camera.matrixWorld, t, on: sh && light.intensity > .01 ? 1 : 0 });
-    if (sh) { const u = this.mVol.uniforms; u.tShadow.value = sh; u.tCookie.value = light.map; u.lightMat.value.copy(light.shadow.matrix); light.getWorldPosition(u.lightPos.value); light.target.getWorldPosition(u.lightDir.value).sub(u.lightPos.value).normalize(); u.lightCol.value.copy(light.color).multiplyScalar(light.intensity * .00075); u.cosA.value = Math.cos(light.angle); }
+    if (sh) { const u = this.mVol.uniforms; u.tShadow.value = sh; u.tCookie.value = light.map; u.lightMat.value.copy(light.shadow.matrix); light.getWorldPosition(u.lightPos.value); light.target.getWorldPosition(u.lightDir.value).sub(u.lightPos.value).normalize(); u.lightCol.value.copy(light.color).multiplyScalar(light.intensity * .00032); u.cosA.value = Math.cos(light.angle); }
     this.pass(this.mVol, this.rtVol);
     set(this.mVolBlur, { tex: this.rtVol.texture }); this.mVolBlur.uniforms.dir.value.set(1.5 / hw, 0); this.pass(this.mVolBlur, this.rtVol2);
     set(this.mVolBlur, { tex: this.rtVol2.texture }); this.mVolBlur.uniforms.dir.value.set(0, 1.5 / hh); this.pass(this.mVolBlur, this.rtVol);
@@ -196,7 +198,7 @@ export class Post {
     if (this.ssr) { set(this.mSSR, { ...D, tScene: this.rtScene.texture, invView: camera.matrixWorld, view: camera.matrixWorldInverse, proj: camera.projectionMatrix, wet: p.wet, polish: p.polish, t: t % 500, outdoor: p.outdoor }); this.mSSR.uniforms.res.value.set(hw, hh); this.pass(this.mSSR, this.rtSSR); set(this.mSSRBlur, { tex: this.rtSSR.texture }); this.mSSRBlur.uniforms.dir.value.set(1 / hw, 0); this.pass(this.mSSRBlur, this.rtSSR2); set(this.mSSRBlur, { tex: this.rtSSR2.texture }); this.mSSRBlur.uniforms.dir.value.set(0, 1.6 / hh); this.pass(this.mSSRBlur, this.rtSSR); this.mComp.uniforms.tSSR.value = this.rtSSR.texture; }
     const vp = _m.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); if (this.first) { this.prevVP.copy(vp); this.first = false; }
     this.mComp.uniforms.reproj.value.copy(this.prevVP).multiply(_m2.copy(vp).invert()); this.prevVP.copy(vp);
-    set(this.mComp, { ...D, tScene: this.rtScene.texture, tAO: this.rtAO.texture, tVol: this.rtVol.texture, invView: camera.matrixWorld, ao: p.ao, blur: p.blur, fogDensity: p.fogDensity, fogHeight: p.fogHeight, beam: p.beam }); this.mComp.uniforms.res.value.set(this.w, this.h);
+    set(this.mComp, { ...D, tScene: this.rtScene.texture, tAO: this.rtAO.texture, tVol: this.rtVol.texture, invView: camera.matrixWorld, ao: p.ao, blur: p.blur, fogDensity: p.fogDensity, fogHeight: p.fogHeight, beam: p.beam, outdoor: p.outdoor }); this.mComp.uniforms.res.value.set(this.w, this.h);
     this.pass(this.mComp, this.rtComp);
 
     let src = this.rtComp; for (let i = 0; i < 7; i++) { set(this.mDown, { tex: src.texture, karis: i === 0 ? 1 : 0 }); this.mDown.uniforms.px.value.set(1 / src.width, 1 / src.height); this.pass(this.mDown, this.down[i]); src = this.down[i]; }
