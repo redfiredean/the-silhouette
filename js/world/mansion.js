@@ -19,8 +19,15 @@ export function buildMansion(scene) {
   staircase(B); basement(B);
   const meshes = B.finish(groups); for (const k in groups) { groups[k].name = k; scene.add(groups[k]); }
   for (const m of meshes) if (/ceiling|floor/.test(m.name)) m.castShadow = /ceiling/.test(m.name);
-  balusters(); return meshes;
+  balusters(); shell(scene); return meshes;
 }
+// An unseen skin round the outside, with holes for the windows. It's only there while the moon and lightning shadows are drawn, so light can't creep in where walls meet
+export let skin = null;
+function shell(scene) { const V = [], I = [], q = (a, b, c, d) => { const s = V.length / 3; V.push(...a, ...b, ...c, ...d); I.push(s, s + 1, s + 2, s, s + 2, s + 3); }; const X = 17.22, Z0 = -12.22, Z1 = 10.0, H = 7.9;
+  const side = (ax, at, from, to, win) => { let c = from; const f = (a, b, y0, y1) => { if (b - a > .01 && y1 - y0 > .01) q(P(ax, a, y0, at), P(ax, b, y0, at), P(ax, b, y1, at), P(ax, a, y1, at)); }; for (const o of [...win].sort((a, b) => a.a - b.a)) { f(c, o.a, -.4, H); f(o.a, o.b, -.4, o.y0); f(o.a, o.b, o.y1, H); c = o.b; } f(c, to, -.4, H); };
+  const holes = (ax, at) => WALLS.filter(w => w.ax === ax && w.at === at).flatMap(w => w.op.filter(o => o.win)); side('x', Z0, -X, X, holes('x', -12)); side('z', X, Z0, Z1, holes('z', 17)); side('z', -X, Z0, Z1, holes('z', -17)); q([-X, H, Z0], [X, H, Z0], [X, H, Z1], [-X, H, Z1]);
+  for (const k in ROOMS) { const r = ROOMS[k]; if (k !== 'basement') q([r.x0, r.h + .06, r.z0], [r.x1, r.h + .06, r.z0], [r.x1, r.h + .06, r.z1], [r.x0, r.h + .06, r.z1]); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); skin = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false, depthWrite: false })); skin.castShadow = true; skin.visible = false; skin.userData.soft = true; scene.add(skin); }
 const P = (ax, along, y, across) => ax === 'x' ? [along, y, across] : [across, y, along];
 
 function wall(B, w) {

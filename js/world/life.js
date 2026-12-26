@@ -5,6 +5,7 @@ import { rr, rand, canvas, shared } from './materials.js';
 import { windows } from './mansion.js';
 import { ROOMS } from './layout.js';
 import { world, raycast, roomAt } from '../engine/physics.js';
+import { draught, flames } from './fire.js';
 import { audio } from '../audio/audio.js';
 
 const wind = { wT: { value: 0 }, wG: { value: .4 }, wMoon: { value: 1 } }; // clock, how hard it's blowing, moonlight
@@ -50,7 +51,7 @@ function flutter() {
   const wing = new THREE.BufferGeometry(); wing.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -.006, .017, 0, -.012, .015, 0, .006, 0, 0, .008], 3)); wing.setIndex([0, 1, 2, 0, 2, 3]); wing.computeVertexNormals(); const m = new THREE.MeshStandardMaterial({ color: 0xa89878, side: THREE.DoubleSide, roughness: 1 });
   for (const [room, x, y, z, r] of [['parlor', -9.9, 1.42, 3.5, .22], ['dining', 12, 2.7, 5.2, .30], ['dining', 12, 2.62, 5.2, .24], ['library', -12.3, 1.62, -6.25, .2], ['hall', 5.0, 2.15, -2.35, .17]]) { const g = new THREE.Group(), a = new THREE.Mesh(wing, m), b = new THREE.Mesh(wing, m); b.scale.x = -1; g.add(a, b); groups[room].add(g); g.userData.soft = a.userData.soft = b.userData.soft = true; moths.push({ g, a, b, room, c: new THREE.Vector3(x, y, z), r, s: rr(0, 50) }); }
 }
-export function buildLife(G, special, lights) { groups = G; sheers(); rags(); cobwebs(); findCupboards(); flutter(); lantern = special.lantern; lanternLight = lights.find(l => l.room === 'dining' && Math.abs(l.pos.y - 2.7) < .01); }
+export function buildLife(G, special, lights) { groups = G; sheers(); rags(); cobwebs(); findCupboards(); flutter(); for (const f of flames) { let b = null, bd = 1.6; for (const l of lights) { const d = l.pos.distanceTo(f.position); if (l.room === f.userData.room && l.kind !== 'tv' && d < bd) { bd = d; b = l; } } f.userData.lamp = b; } lantern = special.lantern; lanternLight = lights.find(l => l.room === 'dining' && Math.abs(l.pos.y - 2.7) < .01); }
 export const gust = k => { puffWant = Math.max(puffWant, k); }; // thunder shoves a blast of air through the house
 
 // ---------- the mouse ----------
@@ -70,7 +71,8 @@ function stepMouse(dt, t, p, cam, calm) {
 }
 // ---------- every frame ----------
 export function stepLife(dt, t, o) { // o: player spot, camera, inside, calm (nothing hunting you), moon brightness
-  wind.wT.value = t; puff += (puffWant - puff) * Math.min(1, dt * (puffWant > puff ? 2.2 : .5)); puffWant = Math.max(0, puffWant - dt * .55); const n = Math.sin(t * .31) * .5 + Math.sin(t * .173 + 2) * .3 + Math.sin(t * .77 + 1) * .2; wind.wG.value = Math.max(.12, .42 + n * .34) + puff; wind.wMoon.value = 1 + (o.moon - 1) * .22; if (!o.inside) { if (mouse.on) { mouse.on = false; mouse.m.visible = false; } return; }
+  wind.wT.value = t; puff += (puffWant - puff) * Math.min(1, dt * (puffWant > puff ? 2.2 : .5)); puffWant = Math.max(0, puffWant - dt * .55); const n = Math.sin(t * .31) * .5 + Math.sin(t * .173 + 2) * .3 + Math.sin(t * .77 + 1) * .2; wind.wG.value = Math.max(.12, .42 + n * .34) + puff; draught.value = wind.wG.value; wind.wMoon.value = 1 + (o.moon - 1) * .22; if (!o.inside) { if (mouse.on) { mouse.on = false; mouse.m.visible = false; } return; }
+  for (const f of flames) { const l = f.userData.lamp; if (!l) continue; const k = l.level ?? 1; f.visible = k > .06; f.scale.y = f.userData.h * (.62 + .42 * Math.min(1.2, k)); }
   for (const c of cupboards) { if (!groups[c.room].visible) continue; c.wait -= dt; if (c.wait < 0) { c.to = c.to > .2 ? rr2(.0, .07) : rr2(.35, .85); c.wait = rr2(5, 13); const d = c.pos.distanceTo(o.p); if (d < 9) audio.play('creak', { pos: c.pos, vol: .34, rate: rr2(.8, 1.25), wet: .5 }); } const pull = c.to + Math.sin(t * .7 + c.pos.x) * .025 * (c.to > .2 ? 1 : .3); c.v += ((pull - c.a) * 1.5 - c.v * 2.3) * dt; c.a = Math.max(0, c.a + c.v * dt); c.d.rotation.y = c.base + c.sign * c.a; }
   for (const m of moths) { if (!groups[m.room].visible) continue; const k = t * 1.7 + m.s, r = m.r * (.7 + .4 * Math.sin(k * .73)); _o.copy(m.g.position); m.g.position.set(m.c.x + Math.cos(k * 1.9) * r + Math.sin(k * 7.1) * .03, m.c.y + Math.sin(k * 2.7) * .11 + Math.sin(k * 9.3) * .025, m.c.z + Math.sin(k * 1.6) * r + Math.cos(k * 6.3) * .03); m.g.rotation.y = Math.atan2(m.g.position.x - _o.x, m.g.position.z - _o.z); const f = Math.sin(t * 62 + m.s) * .95; m.a.rotation.z = f; m.b.rotation.z = -f; }
   if (lantern) { const g = .012 + wind.wG.value * .02; lantern.rotation.x = Math.sin(t * 1.25) * g; lantern.rotation.z = Math.sin(t * 1.08 + 1) * g; if (lanternLight) { lanternLight.pos.x = 12 + lantern.rotation.z * 1.2; lanternLight.pos.z = 5.2 - lantern.rotation.x * 1.2; } }
