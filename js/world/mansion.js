@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 import { M, rr, rand, canvas, shared } from './materials.js';
 import { Builder, PROFILE, lathe } from './builder.js';
-import { ROOMS, WALLS, T, GAL, STAIR } from './layout.js';
+import { ROOMS, ROOMS2, WALLS, T, GAL, STAIR } from './layout.js';
 import { world, addSolid, addFloor } from '../engine/physics.js';
 
 export const groups = {}; export const windows = []; export const MOON = new THREE.Vector3(-22, 27, 38).normalize();
 
 export function buildMansion(scene) {
   const B = new Builder();
-  for (const k in ROOMS) { const r = ROOMS[k]; r.name = k; world.rooms[k] = r; }
+  for (const [k, r] of [...Object.entries(ROOMS), ...Object.entries(ROOMS2)]) { r.name = k; world.rooms[k] = r; }
   // ---- floors and ceilings ----
   for (const k in ROOMS) { const r = ROOMS[k]; B.room = k; if (k === 'basement') continue; const { x0, x1, z0, z1, h } = r;
     B.quad(r.floor, [x0, 0, z0], [x1, 0, z0], [x1, 0, z1], [x0, 0, z1], [0, 1, 0]); B.quad(r.ceil, [x0, h, z0], [x1, h, z0], [x1, h, z1], [x0, h, z1], [0, -1, 0]); addFloor(x0, z0, x1, z1, 0);
@@ -30,12 +30,12 @@ function shell(scene) { const V = [], I = [], q = (a, b, c, d) => { const s = V.
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setIndex(I); skin = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false, depthWrite: false })); skin.castShadow = true; skin.visible = false; skin.userData.soft = true; scene.add(skin); }
 const P = (ax, along, y, across) => ax === 'x' ? [along, y, across] : [across, y, along];
 
-function wall(B, w) {
-  const { ax, at, from, to, op } = w, topAll = Math.max(...[w.n, w.p].filter(Boolean).map(k => ROOMS[k].h));
+export function wall(B, w) {
+  const { ax, at, from, to, op } = w, topAll = Math.max(...[w.n, w.p].filter(Boolean).map(k => world.rooms[k].h));
   // solid parts for walking and light bouncing
-  const cuts = [...op.filter(o => !o.win)].sort((a, b) => a.a - b.a); let s = from; const col = ROOMS[w.p || w.n].wallColor; const sol = (a, b, y0, y1) => { if (b - a < .02) return; const m = (a + b) / 2, h = (b - a) / 2; addSolid(ax === 'x' ? m : at, ax === 'x' ? at : m, ax === 'x' ? h : T / 2, ax === 'x' ? T / 2 : h, y0, y1, 0, { color: col }); };
+  const cuts = [...op.filter(o => !o.win)].sort((a, b) => a.a - b.a); let s = from; const col = world.rooms[w.p || w.n].wallColor; const sol = (a, b, y0, y1) => { if (b - a < .02) return; const m = (a + b) / 2, h = (b - a) / 2; addSolid(ax === 'x' ? m : at, ax === 'x' ? at : m, ax === 'x' ? h : T / 2, ax === 'x' ? T / 2 : h, y0, y1, 0, { color: col }); };
   for (const o of cuts) { sol(s, o.a, 0, topAll); sol(o.a, o.b, o.y1, topAll); s = o.b; } sol(s, to, 0, topAll);
-  for (const [name, sg] of [[w.n, -1], [w.p, 1]]) { if (!name) continue; const r = ROOMS[name]; B.room = name; const off = at + sg * T / 2, n = ax === 'x' ? [0, 0, sg] : [sg, 0, 0], h = name === 'basement' ? 3 : r.h; const wh = r.wains, lower = r.wainsMat || 'wainscot', trim = r.trim || 'trim';
+  for (const [name, sg] of [[w.n, -1], [w.p, 1]]) { if (!name) continue; const r = world.rooms[name]; B.room = name; const off = at + sg * T / 2, n = ax === 'x' ? [0, 0, sg] : [sg, 0, 0], h = name === 'basement' ? 3 : r.h; const wh = r.wains, lower = r.wainsMat || 'wainscot', trim = r.trim || 'trim';
     let a0 = from, a1 = to; if (name === 'basement') { a0 = 2.2; a1 = 4.8; }
     const face = (a, b, y0, y1) => { if (b - a < .001 || y1 - y0 < .001) return; const put = (m, l, u) => { if (u - l > .001) B.quad(m, P(ax, a, l, off), P(ax, b, l, off), P(ax, b, u, off), P(ax, a, u, off), n); }; if (wh && y0 < wh) { put(lower, y0, Math.min(y1, wh)); put(r.wall, Math.max(y0, wh), y1); } else put(r.wall, y0, y1); };
     const so = [...op].sort((a, b) => a.a - b.a); let c = a0; for (const o of so) { face(c, o.a, 0, h); face(o.a, o.b, 0, o.y0); face(o.a, o.b, Math.min(o.y1, h), h); c = o.b; } face(c, a1, 0, h);
@@ -46,7 +46,7 @@ function wall(B, w) {
       if (o.front) continue; bx(tv, o.a - W, o.a + .01, o.y0, o.y1, d); bx(tv, o.b - .01, o.b + W, o.y0, o.y1, d); bx(tv, o.a - W, o.a - W + .03, o.y0, o.y1, d + .018); bx(tv, o.b + W - .03, o.b + W, o.y0, o.y1, d + .018);
       bx(trim, o.a - W - .02, o.b + W + .02, o.y1 - .01, o.y1 + .16, d + .015); bx(trim, o.a - W - .06, o.b + W + .06, o.y1 + .16, o.y1 + .205, d + .05); if (o.win) { bx(trim, o.a - W - .05, o.b + W + .05, o.y0 - .05, o.y0 + .005, .13); bx(trim, o.a - W, o.b + W, o.y0 - .17, o.y0 - .05, d); } else { bx(trim, o.a - W - .012, o.a + .012, 0, .24, d + .025); bx(trim, o.b - .012, o.b + W + .012, 0, .24, d + .025); } } }
   // the thickness inside each opening
-  B.room = w.p || w.n; if (w.n && w.p === 'servant') B.room = 'servant'; for (const o of op) { const l = at - T / 2 - .001, u = at + T / 2 + .001, r = ROOMS[w.p || w.n], t = r.trim || 'trim'; const q = (m, a, b, n) => B.quad(m, ...a, ...b, n);
+  B.room = w.p || w.n; if (w.n && w.p === 'servant') B.room = 'servant'; for (const o of op) { const l = at - T / 2 - .001, u = at + T / 2 + .001, r = world.rooms[w.p || w.n], t = r.trim || 'trim'; const q = (m, a, b, n) => B.quad(m, ...a, ...b, n);
     for (const [e, sg] of [[o.a, 1], [o.b, -1]]) B.quad(t, P(ax, e, o.y0, l), P(ax, e, o.y0, u), P(ax, e, o.y1, u), P(ax, e, o.y1, l), ax === 'x' ? [sg, 0, 0] : [0, 0, sg]);
     B.quad(t, P(ax, o.a, o.y1, l), P(ax, o.b, o.y1, l), P(ax, o.b, o.y1, u), P(ax, o.a, o.y1, u), [0, -1, 0]); if (o.win) { B.quad(t, P(ax, o.a, o.y0, l), P(ax, o.b, o.y0, l), P(ax, o.b, o.y0, u), P(ax, o.a, o.y0, u), [0, 1, 0]); windowAt(B, w, o); } }
 }

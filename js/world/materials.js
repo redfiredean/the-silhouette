@@ -10,7 +10,7 @@ hookMaterials();
 // Bounce lamps are the only ones with a falloff of 1.6, so that's how the shader spots them.
 { const k = 'lights_fragment_begin', s = THREE.ShaderChunk[k], call = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );'; const i = s.indexOf(call); if (i < 0) console.warn('Bounce light patch did not apply'); else THREE.ShaderChunk[k] = s.slice(0, i) + `{ vec3 keepSpec = reflectedLight.directSpecular; directLight.color *= mix( 1., giOcc, .75 ); ${call} if ( abs( pointLight.decay - 1.6 ) < .02 ) reflectedLight.directSpecular = keepSpec; }` + s.slice(i + call.length); }
 export const M = {};
-export const shared = { tNoise: { value: null }, time: { value: 0 }, wet: { value: 0 } };
+export const shared = { tNoise: { value: null }, time: { value: 0 }, wet: { value: 0 }, rise: { value: 0 } }; // rise = how far the top floor has slid up past the lift
 let rs = 1234567; export const rand = () => { rs ^= rs << 13; rs ^= rs >>> 17; rs ^= rs << 5; return (rs >>> 0) / 4294967296; };
 export const rr = (a, b) => a + (b - a) * rand();
 export const pick = a => a[Math.floor(rand() * a.length)];
@@ -37,18 +37,18 @@ export function weather(mat, o = {}) {
   const u = { uTint: { value: new THREE.Color(o.tint ?? 0xffffff) }, uGrime: { value: o.grime ?? .6 }, uTop: { value: o.top ?? 99 }, uPat: { value: o.pattern ?? null }, uPatC: { value: new THREE.Color(o.patColor ?? 0xffffff) }, uPatS: { value: new THREE.Vector2(...(o.patSize ?? [.62, .92])) }, uGloss: { value: o.gloss ?? 1 }, uFloor: { value: o.floor ? 1 : 0 } };
   mat.userData.u = u;
   mat.onBeforeCompile = s => {
-    Object.assign(s.uniforms, u, { tNoise: shared.tNoise, uTime: shared.time, uWet: shared.wet });
+    Object.assign(s.uniforms, u, { tNoise: shared.tNoise, uTime: shared.time, uWet: shared.wet, uRise: shared.rise });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; varying vec3 vWN;').replace('#include <begin_vertex>', '#include <begin_vertex>\n vW = (modelMatrix * vec4(position, 1.)).xyz; vWN = mat3(modelMatrix) * normal;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vW; varying vec3 vWN; uniform sampler2D tNoise; uniform vec3 uTint, uPatC; uniform float uGrime, uTop, uGloss, uTime, uWet, uFloor; uniform vec2 uPatS; float gRough = 1., gPud = 0.;
+      varying vec3 vW; varying vec3 vWN; uniform sampler2D tNoise; uniform vec3 uTint, uPatC; uniform float uGrime, uTop, uGloss, uTime, uWet, uFloor, uRise; uniform vec2 uPatS; float gRough = 1., gPud = 0.;
       ${o.pattern ? 'uniform sampler2D uPat;' : ''}`)
       .replace('#include <map_fragment>', `#include <map_fragment>
-      { vec3 an = abs(vWN); vec2 q = an.y > .6 ? vW.xz : (an.x > an.z ? vW.zy : vW.xy);
+      { vec3 an = abs(vWN), wp = vW; wp.y -= uRise * step(50., vW.x) * step(vW.x, 83.66); /* dirt travels with a wall that moves */ vec2 q = an.y > .6 ? wp.xz : (an.x > an.z ? wp.zy : wp.xy);
         vec4 n1 = texture2D(tNoise, q * .073), n2 = texture2D(tNoise, q * .31 + .37); float g = n1.r * .65 + n2.g * .35;
         diffuseColor.rgb *= uTint;
         ${o.pattern ? `float pt = texture2D(uPat, q / uPatS).r; pt *= smoothstep(.28, .5, n2.b + n1.a * .4); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * uPatC, pt); gRough *= mix(1., .72, pt);` : ''}
         diffuseColor.rgb *= mix(1., .42 + .95 * g, uGrime);
-        float low = an.y > .6 ? 0. : (1. - smoothstep(0., .55 + n2.r * .5, vW.y)) + smoothstep(uTop - .9 - n1.g * .9, uTop, vW.y) * .8;
+        float low = an.y > .6 ? 0. : (1. - smoothstep(0., .55 + n2.r * .5, wp.y)) + smoothstep(uTop - .9 - n1.g * .9, uTop, wp.y) * .8;
         diffuseColor.rgb *= 1. - low * .55 * uGrime; float st = smoothstep(.62, .8, texture2D(tNoise, vec2(q.x * .6, q.y * .045)).b) * step(an.y, .6); diffuseColor.rgb *= 1. - st * .38 * uGrime;
         gRough *= mix(1.14, .72, smoothstep(.45, .8, n1.b)) * uGloss; float pud = uWet * uFloor * smoothstep(.52, .68, n1.a); gPud = pud; gRough = mix(gRough, .07, pud); diffuseColor.rgb *= 1. - pud * .45; }`)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor = clamp(roughnessFactor * gRough, .045, 1.);')
@@ -104,6 +104,9 @@ export function makeMaterials() {
   w('curtain', pbr('velour_velvet', { tint: 0x7a2024, grime: .6, side: THREE.DoubleSide, size: .5, ao: false })); w('runner', pbr('quatrefoil_jacquard_fabric', { matte: true, tint: 0xa04a48, grime: .7, size: .5 })); w('carpet', pbr('dirty_carpet', { matte: true, tint: 0xb0a89c, grime: .7 }));
   w('oldwood', pbr('weathered_planks', { tint: 0xe0c4a4, grime: .6, rot: true })); w('oldwoodV', pbr('weathered_planks', { tint: 0xd8b898, grime: .6 })); w('metal', pbr('rusty_metal_04', { metal: .8, grime: .5 }));
   w('facade', pbr('stone_brick_wall_001', { tint: 0x74767c, grime: .8 })); w('roof', pbr('roof_slates_02', { tint: 0x585e6a, grime: .7 })); w('mud', pbr('brown_mud_leaves_01', { tint: 0x74706a, grime: .8, floor: true, gloss: .8 })); w('cobble', pbr('mossy_cobblestone', { tint: 0x9a9a98, grime: .6, floor: true, gloss: .55 })); w('bark', pbr('bark_brown_02', { tint: 0x55504c, grime: .5 }));
+  // the top floor
+  w('wallGallery', pbr('decrepit_wallpaper', { tint: 0x8a6288, pattern: dam, patColor: 0x4a3a4c, top: 3.3, grime: .8, ao: false })); w('wallPlay', pbr('decrepit_wallpaper', { tint: 0xc2a04e, pattern: sta, patColor: 0x7a3a2a, patSize: [.7, .7], top: 3.6, grime: .75, ao: false })); w('wainPlay', pbr('blue_painted_planks', { tint: 0x8fae9a, grime: .7, rot: true }));
+  w('wallShop', pbr('damaged_plaster', { tint: 0xa8a08c, top: 3.6, grime: .85 })); w('wallStudy', pbr('wooden_panels', { tint: 0x6f8a78, top: 3.6, grime: .6 })); w('wallBed', pbr('decrepit_wallpaper', { tint: 0x6478a4, pattern: str, patColor: 0x3a4260, patSize: [.34, 1], top: 3.6, grime: .8, ao: false })); w('wallLobby', pbr('castle_brick_07', { tint: 0x8a7468, top: 3.8, grime: .85 }));
   const std = (n, o) => { M[n] = new THREE.MeshStandardMaterial(o); M[n].name = n; return M[n]; };
   std('brass', { color: 0x9a7434, metalness: 1, roughness: .34 }); std('iron', { color: 0x15161a, metalness: .85, roughness: .55 }); std('black', { color: 0x020203, roughness: 1 }); std('glass', { color: 0x0a0f18, roughness: .06, metalness: 0, transparent: true, opacity: .38, depthWrite: false }); std('linen', { color: 0x8a8272, roughness: .95, side: THREE.DoubleSide });
   std('wax', { color: 0xc8b890, roughness: .55, emissive: 0x3a1c06, emissiveIntensity: .5 }); std('paper', { color: 0xcabd9c, roughness: .9, side: THREE.DoubleSide });

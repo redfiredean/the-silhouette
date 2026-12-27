@@ -17,6 +17,7 @@
 <div id="hud" class="layer">
   <div id="dot"></div><div id="prompt"><span class="key">E</span><span class="t"></span></div>
   <div id="obj"><b></b><span></span></div>
+  <div id="keys"></div>
   <div id="bat"><div class="cell"><div class="fill"></div></div><div class="sp"></div><div class="tip"><span class="key">R</span><span class="t">New battery</span></div></div>
 </div>
 <div id="relock" class="layer desk"><span>Click to grab the mouse again</span></div>
@@ -30,17 +31,33 @@
   <button id="t-run" aria-label="Sprint"><svg viewBox="0 0 24 24"><path d="M14.500 4.500a1.500 1.500 0 1 0 .01 0M7 10l4-2.500 3 1.500-2 4 3 3-1 5M12 13l-2 4-4 1M14 9l2 2.500 3-.5"/></svg></button>
 </div>
 <div id="qte" class="layer"><div id="nails"></div><div id="door"><span>The door is breaking</span><div><i></i></div></div></div>
+<div id="read" class="layer">
+  <aside><h3></h3><div class="words"></div></aside>
+  <div class="foot"><p class="what"></p><div class="acts"><button id="r-zoom"><span class="key desk">Z</span><span class="t">Zoom in</span></button><button id="r-text"><span class="key desk">T</span><span class="t">Show the text</span></button><button id="r-done"><span class="key desk">E</span><span class="t">Put it away</span></button></div></div>
+</div>
+<div id="piano" class="layer"><div class="pips"></div><div class="keys"></div><button id="p-leave"><span class="key desk">Q</span><span>Step away</span></button></div>
+<div id="puzzle" class="layer"><div class="pips"></div><p></p><button id="z-leave"><span class="key desk">Q</span><span>Step away</span></button></div>
 <div id="card" class="layer"></div>
 <div id="cap" class="layer" aria-live="polite"></div>
 <button id="skip"><span class="key desk">Enter</span><span>Skip</span></button>
 <section id="menu" class="screen">
   <h1 class="title" id="logo"></h1>
-  <div class="nav"><button id="b-cont" hidden>Continue</button><button id="b-new">Go inside</button><button id="b-opt">Settings</button></div>
+  <div class="nav"><button id="b-cont" hidden>Continue</button><button id="b-new">Go inside</button><button id="b-chap">Chapters</button><button id="b-map" hidden>Test map</button><button id="b-opt">Settings</button></div>
   <div class="foot"><p class="warn">Contains blood, gore, jump scares and flashing lights. Not for little kids.<br>Best with headphones, in the dark.<span id="full" hidden><br>For full screen: tap Share, then Add to Home Screen.</span></p>
     <div class="controls desk"><span><i class="key">W</i><i class="key">A</i><i class="key">S</i><i class="key">D</i></span><span>Move</span><span><i class="key">Space</i></span><span>Sprint</span><span><i class="key">E</i></span><span>Interact or skip captions (or click)</span><span><i class="key">F</i></span><span>Flashlight</span><span><i class="key">R</i></span><span>Change battery</span><span><i class="key">Esc</i></span><span>Pause</span></div></div>
 </section>
+<section id="chapters" class="screen">
+  <h2>Chapters</h2>
+  <div class="list"><button id="b-ch1"><b>Chapter one</b><small>The front door</small></button><button id="b-ch2" class="locked"><b>Chapter two</b><small></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5zM12 14.500v2.500"/></svg></button></div>
+  <div id="code" hidden><p></p><input type="tel" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="Chapter code"></div>
+  <div class="nav"><button id="b-chback">Back</button></div>
+</section>
+<section id="map" class="screen">
+  <div class="side"><h2>Test map</h2><button id="b-safe" role="switch" aria-checked="false"><i></i><span>Can't die</span></button><div class="moments"></div><div class="nav"><button id="b-mapback">Back</button></div></div>
+  <div class="plans"></div>
+</section>
 <section id="pause" class="screen">
-  <div><h2>Paused</h2><div class="nav"><button id="b-res">Keep going</button><button id="b-ck">Restart from last clue</button><button id="b-quit">Quit</button></div></div>
+  <div><h2>Paused</h2><div class="nav"><button id="b-res">Keep going</button><button id="b-ck">Restart from last clue</button><button id="b-map2" hidden>Test map</button><button id="b-quit">Quit</button></div></div>
   <div class="opt"><label for="o-vol">Volume</label><input id="o-vol" type="range" min="0" max="1" step=".01"><label for="o-sens">Look speed</label><input id="o-sens" type="range" min=".3" max="3" step=".05"><label for="o-bri">Brightness</label><input id="o-bri" type="range" min=".75" max="1.6" step=".01"><span>Picture quality</span><div class="seg" id="o-q"><button data-q="low">Low</button><button data-q="medium">Mid</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div><span>Captions</span><div class="seg" id="o-cap"><button data-v="1">On</button><button data-v="0">Off</button></div><span>Motion blur</span><div class="seg" id="o-blur"><button data-v="1">On</button><button data-v="0">Off</button></div><span>Camera shake</span><div class="seg" id="o-shake"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
   <div id="clues"><p><b>Clues</b><span></span></p><div class="row"></div></div>
 </section>
@@ -49,7 +66,7 @@
   <div class="read"><h2></h2><div class="words"></div><div class="nav"><button id="b-close">Back</button><div class="flip"><button id="b-prev" aria-label="Clue before this one"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="b-next" aria-label="Next clue"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div></div>
 </section>
 <section id="dead" class="screen"><h2></h2><p></p><div class="nav"><button id="b-again">Try again</button><button id="b-dq">Quit</button></div></section>
-<section id="end" class="screen"><h2>End of level one</h2><p>She is alive. She is somewhere below you. And something down there knows how to knock.</p><div class="nav"><button id="b-end">Back to title</button></div></section>
+<section id="end" class="screen"><h2>End of chapter one</h2><p>She is alive. She is somewhere below you. And something down there knows how to knock.</p><div class="nav"><button id="b-next" hidden>Chapter two</button><button id="b-end">Back to title</button></div></section>
 <section id="load" class="screen on"><div class="eyes"><i></i><i></i></div><p>Something is waking up</p></section>
 <div id="rotate">Turn your screen sideways</div>
 <noscript>This game needs JavaScript turned on.</noscript>

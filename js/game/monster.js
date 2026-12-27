@@ -19,11 +19,13 @@ export class Monster {
     this.limb = {}; for (const k of ['footL', 'footR', 'handL', 'handR']) this.limb[k] = { p: V(), from: V(), to: V(), t: 1, dur: .3, side: k.endsWith('L') ? 1 : -1, hand: k.startsWith('hand') }; this.pose = { crawl: 0, hunch: .5, jaw: .12, curl: .3, reach: 0, sway: 1, twitch: 1, lift: 0, tilt: 0 }; this.goal = { ...this.pose }; this.look = null; this.vel = V(); this.last = V(); this.eyeK = 1; this.blink = 0; this.hT = { L: V(), R: V() }; this.reachT = [V(), V()]; this.time = Math.random() * 50; this.onStep = null; this.ground = null; this.visible = false; this.root.visible = false; this.yaw = 0; this.headQ = Q(); this.hipY = 1.4; this.first = true;
   }
   show(v) { this.visible = v; this.root.visible = v; if (v) this.first = true; }
-  place(x, y, z, yaw, flip = false) { this.root.position.set(x, y, z); this.root.rotation.set(0, yaw, flip ? Math.PI : 0, 'YXZ'); this.last.copy(this.root.position); this.vel.set(0, 0, 0); this.first = true; }
+  place(x, y, z, yaw, flip = false) { this.root.position.set(x, y, z); this.root.rotation.set(0, yaw, flip ? Math.PI : 0, 'YXZ'); this.last.copy(this.root.position); this.vel.set(0, 0, 0); this.first = true; this.up = 0; }
+  // the floor it is standing on goes up, and takes it along
+  carry(d) { this.up = (this.up || 0) + d; this.root.position.y += d; this.last.y += d; for (const k in this.limb) for (const q of ['p', 'from', 'to']) this.limb[k][q].y += d; }
   get yawNow() { return this.root.rotation.y; } set yawNow(v) { this.root.rotation.y = v; }
   headPos(o = V()) { return this.b.head.getWorldPosition(o); }
   home(k, l, o) { const c = this.pose.crawl, w = l.side; if (l.hand) o.set(w * lerp(.5, .52, c), 0, lerp(.30, .98, c)); else o.set(w * lerp(.17, .40, c), 0, lerp(0, -.30, c)); return this.root.localToWorld(o); }
-  floorAt(p) { if (Math.abs(this.root.rotation.z) < .1 && this.ground) p.y = this.ground(p.x, p.z, this.root.position.y + .3); else if (Math.abs(this.root.rotation.z) < .1) p.y = this.root.position.y; return p; }
+  floorAt(p) { if (Math.abs(this.root.rotation.z) < .1 && this.ground) p.y = this.ground(p.x, p.z, this.root.position.y - (this.up || 0) + .3) + (this.up || 0); else if (Math.abs(this.root.rotation.z) < .1) p.y = this.root.position.y; return p; }
   update(dt, t) {
     if (!this.visible) return; dt = Math.min(dt, .05); this.time += dt; const T = this.time, P = this.pose, b = this.b; for (const k in P) P[k] = this.first ? this.goal[k] : damp(P[k], this.goal[k], k === 'jaw' ? 14 : 7, dt); const c = P.crawl;
     _a.subVectors(this.root.position, this.last).divideScalar(Math.max(dt, .001)); if (_a.length() > 30) _a.set(0, 0, 0); this.vel.lerp(_a, this.first ? 1 : Math.min(1, dt * 14)); this.last.copy(this.root.position); const sp = this.vel.length();

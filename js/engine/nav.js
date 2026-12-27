@@ -1,6 +1,9 @@
 // A map of everywhere the monster can crawl, and a way to find the shortest route.
 import { world, groundY } from './physics.js';
-const S = .3; let X0, Z0, NX, NZ, ok, hgt;
+const S = .3; let X0, Z0, NX, NZ, ok, hgt; const maps = {};
+export const navBox = { x0: 0, z0: 0, x1: 0, z1: 0 };
+// switch to the map of another place. Each one is worked out the first time it's needed
+export function useNav(name, x0, z0, x1, z1) { if (navBox.name === name) return; if (!maps[name]) { buildNav(x0, z0, x1, z1); maps[name] = { X0, Z0, NX, NZ, ok, hgt }; } ({ X0, Z0, NX, NZ, ok, hgt } = maps[name]); const m = maps[name]; Object.assign(navBox, { name, x0: m.X0, z0: m.Z0, x1: x1 ?? navBox.x1, z1: z1 ?? navBox.z1 }); }
 export function buildNav(x0, z0, x1, z1, r = .3) {
   X0 = x0; Z0 = z0; NX = Math.ceil((x1 - x0) / S); NZ = Math.ceil((z1 - z0) / S); ok = new Uint8Array(NX * NZ * 2); hgt = new Float32Array(NX * NZ * 2);
   for (let l = 0; l < 2; l++) for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X0 + (i + .5) * S, z = Z0 + (j + .5) * S, k = i + j * NX + l * NX * NZ, inside = world.floors.some(f => x > f.x0 && x < f.x1 && z > f.z0 && z < f.z1); const y = groundY(x, z, l ? 4 : .6); hgt[k] = y; if (!inside || (l && y < .5)) continue; let free = true;
@@ -8,6 +11,8 @@ export function buildNav(x0, z0, x1, z1, r = .3) {
 }
 const cell = (x, z, y) => { const i = Math.floor((x - X0) / S), j = Math.floor((z - Z0) / S); let best = -1, bd = 1e9; for (let r = 0; r < 7; r++) { for (let b = -r; b <= r; b++) for (let a = -r; a <= r; a++) { if (Math.max(Math.abs(a), Math.abs(b)) !== r) continue; const p = i + a, q = j + b; if (p < 0 || q < 0 || p >= NX || q >= NZ) continue; for (let l = 0; l < 2; l++) { const k = p + q * NX + l * NX * NZ; if (!ok[k]) continue; const d = a * a + b * b + Math.abs(hgt[k] - y) * 40; if (d < bd) { bd = d; best = k; } } } if (best >= 0 && bd < 20) break; } return best; };
 const pos = k => { const m = k % (NX * NZ), i = m % NX, j = (m / NX) | 0; return { x: X0 + (i + .5) * S, y: hgt[k], z: Z0 + (j + .5) * S }; };
+// the closest spot to here that you can actually stand on
+export function nearFree(x, z, y = 0) { const k = cell(x, z, y); return k < 0 ? null : pos(k); }
 export function isFree(x, z, y = 0) { const i = Math.floor((x - X0) / S), j = Math.floor((z - Z0) / S); if (i < 0 || j < 0 || i >= NX || j >= NZ) return false; return !!ok[i + j * NX + (y > 1.5 ? NX * NZ : 0)]; }
 export function findPath(a, b, cost) {
   const s = cell(a.x, a.z, a.y || 0), e = cell(b.x, b.z, b.y || 0); if (s < 0 || e < 0) return null; const N = NX * NZ * 2, g = new Float32Array(N).fill(1e9), from = new Int32Array(N).fill(-1), seen = new Uint8Array(N), heap = [], E = pos(e);

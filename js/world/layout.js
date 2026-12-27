@@ -26,3 +26,24 @@ export const WALLS = [
   { ax: 'z', at: 0, from: -12, to: -5, n: 'nursery', p: 'servant', op: [] },
 ];
 export const T = .26, GAL = 3.6, STAIR = { x: 1.65, z0: .2, z1: 5.0, n: 20 };
+// The top floor, for chapter two. It is kept 60 metres east of the house, on the same level, so the two never get in each other's way
+export const ROOMS2 = {
+  gallery: { x0: 61, x1: 79, z0: -1.5, z1: 1.5, h: 3.3, wall: 'wallGallery', floor: 'floorHall', ceil: 'ceiling', wains: 1, floorColor: 0x5a4636, wallColor: 0x5a4458, step: 'wood', echo: .7 },
+  play: { x0: 61, x1: 69, z0: -9.5, z1: -1.5, h: 3.6, wall: 'wallPlay', floor: 'floorNursery', ceil: 'ceiling', wains: .9, wainsMat: 'wainPlay', trim: 'trimPaint', floorColor: 0x6e5a42, wallColor: 0x8a7a4a, step: 'wood', echo: .5 },
+  shop: { x0: 69, x1: 79, z0: -9.5, z1: -1.5, h: 3.6, wall: 'wallShop', floor: 'floorLibrary', ceil: 'ceiling', wains: 0, floorColor: 0x54402f, wallColor: 0x6c665a, step: 'wood', echo: .6 },
+  study: { x0: 61, x1: 69, z0: 1.5, z1: 9.5, h: 3.6, wall: 'wallStudy', floor: 'floorDining', ceil: 'ceiling', wains: 0, floorColor: 0x5a3826, wallColor: 0x3e4a42, step: 'wood', echo: .45 },
+  bed: { x0: 69, x1: 79, z0: 1.5, z1: 9.5, h: 3.6, wall: 'wallBed', floor: 'floorParlor', ceil: 'ceiling', wains: 1, floorColor: 0x5a4030, wallColor: 0x4a5470, step: 'wood', echo: .4 },
+  lobby: { x0: 79, x1: 86.5, z0: -3, z1: 3, h: 3.8, wall: 'wallLobby', floor: 'floorServant', ceil: 'ceiling', wains: 0, floorColor: 0x605a50, wallColor: 0x5a4c44, step: 'stone', echo: .9 },
+};
+Object.assign(SEES, { gallery: ['play', 'shop', 'study', 'bed', 'lobby'], play: ['gallery'], shop: ['gallery'], study: ['gallery'], bed: ['gallery'], lobby: ['gallery'] });
+// Under everything: where the lift lands
+export const ROOMS3 = { tunnel: { x0: 58, x1: 82, z0: 47, z1: 53, h: 3.2, wall: 'stone', floor: 'mud', ceil: 'stone', wains: 0, floorColor: 0x3a332a, wallColor: 0x4a4640, step: 'wet', echo: 1 } }; SEES.tunnel = [];
+export const WALLS2 = [
+  { ax: 'x', at: -1.5, from: 61, to: 69, n: 'play', p: 'gallery', op: [D(65.5, 1.15, 2.4)] }, { ax: 'x', at: -1.5, from: 69, to: 79, n: 'shop', p: 'gallery', op: [D(76, 1.15, 2.4)] },
+  { ax: 'x', at: 1.5, from: 61, to: 69, n: 'gallery', p: 'study', op: [D(64.2, 1.15, 2.4)] }, { ax: 'x', at: 1.5, from: 69, to: 79, n: 'gallery', p: 'bed', op: [D(73.6, 1.15, 2.4)] },
+  { ax: 'x', at: -9.5, from: 61, to: 69, n: null, p: 'play', op: [] }, { ax: 'x', at: -9.5, from: 69, to: 79, n: null, p: 'shop', op: [] }, { ax: 'x', at: 9.5, from: 61, to: 69, n: 'study', p: null, op: [] }, { ax: 'x', at: 9.5, from: 69, to: 79, n: 'bed', p: null, op: [] },
+  { ax: 'z', at: 61, from: -9.5, to: -1.5, n: null, p: 'play', op: [] }, { ax: 'z', at: 61, from: -1.5, to: 1.5, n: null, p: 'gallery', op: [] }, { ax: 'z', at: 61, from: 1.5, to: 9.5, n: null, p: 'study', op: [] },
+  { ax: 'z', at: 69, from: -9.5, to: -1.5, n: 'play', p: 'shop', op: [] }, { ax: 'z', at: 69, from: 1.5, to: 9.5, n: 'study', p: 'bed', op: [] },
+  { ax: 'z', at: 79, from: -9.5, to: -3, n: 'shop', p: null, op: [] }, { ax: 'z', at: 79, from: -3, to: -1.5, n: 'shop', p: 'lobby', op: [] }, { ax: 'z', at: 79, from: -1.5, to: 1.5, n: 'gallery', p: 'lobby', op: [D(0, 1.7, 2.7)] }, { ax: 'z', at: 79, from: 1.5, to: 3, n: 'bed', p: 'lobby', op: [] }, { ax: 'z', at: 79, from: 3, to: 9.5, n: 'bed', p: null, op: [] },
+  { ax: 'x', at: -3, from: 79, to: 86.5, n: null, p: 'lobby', op: [] }, { ax: 'x', at: 3, from: 79, to: 86.5, n: 'lobby', p: null, op: [] }, { ax: 'z', at: 86.5, from: -3, to: 3, n: 'lobby', p: null, op: [] },
+];
