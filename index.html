@@ -28,23 +28,25 @@
   <button id="t-use" aria-label="Interact"><svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4a1.5 1.5 0 0 1 3 0v7m0-5a1.5 1.5 0 0 1 3 0v8c0 4-2.5 6.500-6 6.500-3 0-4.500-1.500-6-4l-2-3.500c-.8-1.500 1-2.700 2.200-1.500L8 14"/></svg></button>
   <button id="t-light" aria-label="Flashlight"><svg viewBox="0 0 24 24"><path d="M8 3h8l-1.500 6v11a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V9zM8.800 6h6.400M12 12v2.500"/></svg></button>
   <button id="t-reload" aria-label="Change battery"><svg viewBox="0 0 24 24"><path d="M4 8h14v8H4zM18 10.500h2v3h-2M10.500 9.500 9 12h3l-1.500 2.500"/></svg></button>
+  <button id="t-duck" aria-label="Crouch"><svg viewBox="0 0 24 24"><path d="M15.500 6.500a1.500 1.500 0 1 0 .01 0M6 13.500l4.500-3.500 4 2.500-1.500 3.500h4M10.500 13l-2.500 6M13 16l1 3"/></svg></button>
   <button id="t-run" aria-label="Sprint"><svg viewBox="0 0 24 24"><path d="M14.500 4.500a1.500 1.500 0 1 0 .01 0M7 10l4-2.500 3 1.500-2 4 3 3-1 5M12 13l-2 4-4 1M14 9l2 2.500 3-.5"/></svg></button>
 </div>
+<div id="dodge" class="layer" aria-hidden="true"><b class="l"><svg viewBox="0 0 40 40"><path d="M25 7 12 20l13 13"/></svg><i class="key">A</i></b><b class="r"><svg viewBox="0 0 40 40"><path d="m15 7 13 13-13 13"/></svg><i class="key">D</i></b></div>
 <div id="qte" class="layer"><div id="nails"></div><div id="door"><span>The door is breaking</span><div><i></i></div></div></div>
 <div id="read" class="layer">
   <aside><h3></h3><div class="words"></div></aside>
   <div class="foot"><p class="what"></p><div class="acts"><button id="r-zoom"><span class="key desk">Z</span><span class="t">Zoom in</span></button><button id="r-text"><span class="key desk">T</span><span class="t">Show the text</span></button><button id="r-done"><span class="key desk">E</span><span class="t">Put it away</span></button></div></div>
 </div>
 <div id="piano" class="layer"><div class="pips"></div><div class="keys"></div><button id="p-leave"><span class="key desk">Q</span><span>Step away</span></button></div>
-<div id="puzzle" class="layer"><div class="pips"></div><p></p><button id="z-leave"><span class="key desk">Q</span><span>Step away</span></button></div>
+<div id="puzzle" class="layer"><div class="pips"></div><p></p><button id="z-hint"><span class="key desk">H</span><span>Ask Mr. Buttons</span></button><button id="z-leave"><span class="key desk">Q</span><span>Step away</span></button></div>
 <div id="card" class="layer"></div>
 <div id="cap" class="layer" aria-live="polite"></div>
 <button id="skip"><span class="key desk">Enter</span><span>Skip</span></button>
 <section id="menu" class="screen">
   <h1 class="title" id="logo"></h1>
   <div class="nav"><button id="b-cont" hidden>Continue</button><button id="b-new">Go inside</button><button id="b-chap">Chapters</button><button id="b-map" hidden>Test map</button><button id="b-opt">Settings</button></div>
-  <div class="foot"><p class="warn">Contains blood, gore, jump scares and flashing lights. Not for little kids.<br>Best with headphones, in the dark.<span id="full" hidden><br>For full screen: tap Share, then Add to Home Screen.</span></p>
-    <div class="controls desk"><span><i class="key">W</i><i class="key">A</i><i class="key">S</i><i class="key">D</i></span><span>Move</span><span><i class="key">Space</i></span><span>Sprint</span><span><i class="key">E</i></span><span>Interact or skip captions (or click)</span><span><i class="key">F</i></span><span>Flashlight</span><span><i class="key">R</i></span><span>Change battery</span><span><i class="key">Esc</i></span><span>Pause</span></div></div>
+  <div class="foot"><p class="warn"><svg class="ear" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>Headphones recommended for the full immersive experience<span id="full" hidden><br>For full screen: tap Share, then Add to Home Screen.</span></p>
+    <div class="controls desk"><span><i class="key">W</i><i class="key">A</i><i class="key">S</i><i class="key">D</i></span><span>Move</span><span><i class="key">Shift</i></span><span>Sprint</span><span><i class="key">Space</i></span><span>Crouch</span><span><i class="key">E</i></span><span>Interact or skip captions (or click)</span><span><i class="key">F</i></span><span>Flashlight</span><span><i class="key">R</i></span><span>Change battery</span><span><i class="key">Esc</i></span><span>Pause</span></div></div>
 </section>
 <section id="chapters" class="screen">
   <h2>Chapters</h2>

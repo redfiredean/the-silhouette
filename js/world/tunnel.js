@@ -5,8 +5,7 @@ import { M } from './materials.js';
 import { A, clone } from '../engine/assets.js';
 import { groups } from './mansion.js';
 import { ROOMS3 } from './layout.js';
-import { practicals } from './props.js';
-import { flame } from './fire.js';
+import { makeLantern } from './lantern.js';
 import { liftCar } from './upstairs.js';
 import { world, addFloor } from '../engine/physics.js';
 
@@ -40,7 +39,7 @@ export function buildTunnel(scene) {
   const iron = M.iron, bar = (a, b, w = .012) => { const c = new THREE.CatmullRomCurve3([a, a.clone().lerp(b, .5).add(V(rr(-.18, .18), rr(-.08, .08), rr(-.18, .18))), b]), q = new THREE.Mesh(new THREE.TubeGeometry(c, 14, w, 6), iron); q.castShadow = true; G.add(q); }; for (let i = 0; i < 9; i++) bar(V(rr(78.3, 79.3), .04, 50 + rr(-1.5, 1.5)), V(rr(77.4, 79.2), rr(.03, .5), 50 + rr(-1.6, 1.6)));
   for (let i = 0; i < 3; i++) { const z0 = [48.8, 49.05, 51.1][i], p = [V(79.2 + i * .1, 2.7, z0)]; for (let k = 1; k < 9; k++) p.push(V(79.0 - k * .16 + rr(-.2, .2), Math.max(.03, 2.7 - k * k * .10), z0 + Math.sin(k * 1.4 + i) * .2)); const q = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 70, .018, 7), iron); q.castShadow = true; G.add(q); }
   for (let i = 0; i < 46; i++) { const s = rr(.03, i < 8 ? .22 : .10), q = new THREE.Mesh(new THREE.DodecahedronGeometry(s, 0), M.stone), side = i % 2 ? 1 : -1; q.position.set(rr(76.6, 79.2), s * .35, 50 + side * rr(.55, 1.8)); q.rotation.set(rr(0, 6), rr(0, 6), 0); q.scale.y = .65; q.castShadow = q.receiveShadow = true; G.add(q); } for (let i = 0; i < 6; i++) { const q = new THREE.Mesh(new THREE.BoxGeometry(.14, .025, rr(.6, 1.5)), M.oldwood); q.position.set(rr(77, 79), rr(.03, .14), 50 + (i % 2 ? 1 : -1) * rr(.7, 1.5)); q.rotation.set(rr(-.12, .12), rr(0, 3), rr(-.2, .2)); q.castShadow = q.receiveShadow = true; G.add(q); }
-  // somebody left a lamp burning in the tunnel on the left
-  const lamp = clone('vintage_oil_lamp'); lamp.position.set(63.9, .02, 51.5); G.add(lamp); const lit = (x, y, z, o) => { const l = { pos: V(x, y, z), color: new THREE.Color(o.color), power: o.power, range: o.range, flicker: o.flicker, room: 'tunnel', on: true, kind: o.kind, cast: o.cast || 0, seed: x }; practicals.push(l); return l; }; deep.lamp = lit(63.9, .55, 51.35, { color: 0xff9440, power: 5, range: 8, flicker: .4, kind: 'candle', cast: 1 }); for (const [x, k] of [[77, 1.5], [71, 1.7], [66.9, 1.5]]) lit(x, 2.3, 50, { color: 0x86a0c8, power: k, range: 7, flicker: .1, kind: 'lantern' }); deep.sparks = lit(80.4, 2.1, 50.5, { color: 0x9cc4ff, power: 0, range: 5, flicker: 0, kind: 'lantern', cast: .5 });
+  // there is no light down here at all, until Mr. Buttons falls over this
+  deep.lantern = makeLantern('tunnel'); deep.lantern.g.visible = false; G.add(deep.lantern.g);
   scene.add(G); G.updateMatrixWorld(true);
 }
