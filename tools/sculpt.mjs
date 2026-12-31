@@ -1,6 +1,6 @@
 // Sculpts The Silhouette and Mr. Buttons out of maths, then saves
 // them as mesh files the game loads. Only needed if you want to CHANGE the shapes:
-//   node tools/sculpt.mjs monster   |   node tools/sculpt.mjs plush   |   node tools/sculpt.mjs bones   |   node tools/sculpt.mjs officer   |   node tools/sculpt.mjs spare
+//   node tools/sculpt.mjs monster   |   node tools/sculpt.mjs plush   |   node tools/sculpt.mjs bones   |   node tools/sculpt.mjs officer   |   node tools/sculpt.mjs spare   |   node tools/sculpt.mjs bather   |   node tools/sculpt.mjs watcher   |   node tools/sculpt.mjs venter
 import fs from 'fs';
 const OUT = new URL('../assets/data/', import.meta.url).pathname;
 
@@ -363,4 +363,179 @@ async function spare() {
   const { MeshoptSimplifier: S } = await import('./src/meshopt_simplifier.module.js'); await S.ready; const j = JSON.parse(fs.readFileSync(OUT + 'plush.json')), f = fs.readFileSync(OUT + 'plush.bin'), b = f.buffer.slice(f.byteOffset, f.byteOffset + f.length), out = {};
   for (const [k, g] of Object.entries(j.groups)) { const pos = new Float32Array(b, g.pos.o, g.pos.n), nor = new Int16Array(b, g.nor.o, g.nor.n), ao = new Uint8Array(b, g.ao.o, g.ao.n), tag = new Uint8Array(b, g.tag.o, g.tag.n), idx = new Uint32Array(b, g.idx.o, g.idx.n), [ix] = S.simplify(idx, pos, 3, 2600 * 3, .05), map = new Map(), o = { pos: [], nor: [], ao: [], idx: [], tag: [] }; for (const i of ix) { if (!map.has(i)) { map.set(i, map.size); for (let c = 0; c < 3; c++) { o.pos.push(pos[i * 3 + c]); o.nor.push(nor[i * 3 + c] / 32767); } o.ao.push(ao[i] / 255); o.tag.push(tag[i] / 255); } o.idx.push(map.get(i)); } out[k] = o; } save('spare', {}, out);
 }
-const what = process.argv[2], all = { monster, plush, bones, officer, spare }; if (all[what]) await all[what](); else for (const f of Object.values(all)) await f();
+// =====================================================================
+//  THE OTHER TWO – same bones as the silhouette (so they can do everything it does), nothing else the same
+// =====================================================================
+function rig({ S = V(0.235, 2.33, -0.05), up = 0.74, low = 0.80, fing = 1 }) {
+  const bones = {}, order = [], B = (name, parent, p) => { bones[name] = { name, parent, p, i: order.length }; order.push(name); };
+  B('hips', null, V(0, 1.55, 0)); B('spine1', 'hips', V(0, 1.72, -0.03)); B('spine2', 'spine1', V(0, 1.90, -0.06)); B('chest', 'spine2', V(0, 2.08, -0.07));
+  B('neck', 'chest', V(0, 2.42, -0.06)); B('neck2', 'neck', V(0, 2.55, -0.02)); B('head', 'neck2', V(0, 2.68, 0.0)); B('jaw', 'head', V(0, 2.735, 0.0));
+  const ud = norm(V(0.64, -0.77, 0)), fd = norm(V(0.5, -0.86, 0.06)), hd = norm(V(0.42, -0.9, 0.06)), E = add(S, mul(ud, up)), W = add(E, mul(fd, low)), fingers = [], K = V(0.16, 0.80, 0.045), A = V(0.17, 0.10, -0.045), H = V(0.115, 1.50, 0);
+  for (const [s, sg] of [['L', 1], ['R', -1]]) {
+    const m = p => V(p[0] * sg, p[1], p[2]); B('clav' + s, 'chest', m(V(0.05, 2.36, -0.03))); B('arm' + s, 'clav' + s, m(S)); B('fore' + s, 'arm' + s, m(E)); B('hand' + s, 'fore' + s, m(W));
+    for (let f = 0; f < 5; f++) {
+      const thumb = f === 4, z = thumb ? 0.055 : 0.045 - f * 0.032, base = thumb ? add(W, V(-0.01, -0.04, 0.03)) : add(add(W, mul(hd, 0.15)), V(0, 0, z)), dir = thumb ? norm(V(0.05, -0.75, 0.65)) : norm(add(hd, V(0, 0, z * 2.4)));
+      const l1 = (thumb ? 0.10 : [0.155, 0.175, 0.165, 0.135][f]) * fing, l2 = thumb ? 0.09 * fing : l1 * 0.9, mid = add(base, mul(dir, l1)), d2 = norm(add(dir, V(-0.10, 0, 0))), tip = add(mid, mul(d2, l2));
+      B('f' + f + 'a' + s, 'hand' + s, m(base)); B('f' + f + 'b' + s, 'f' + f + 'a' + s, m(mid)); if (sg === 1) fingers.push({ f, base, mid, tip, d2, thumb });
+    }
+    B('thigh' + s, 'hips', m(H)); B('shin' + s, 'thigh' + s, m(K)); B('foot' + s, 'shin' + s, m(A)); B('toe' + s, 'foot' + s, m(V(0.18, 0.035, 0.13)));
+  }
+  B('hang', 'head', V(0, 2.93, -0.02)); // whatever dangles from its head. The game keeps this one pointing at the ground
+  const segs = [], P = n => bones[n].p, seg = (b, a, c, r = 1) => segs.push({ b: bones[b].i, a, c, r });
+  seg('hips', V(0, 1.50, 0), V(0, 1.64, -0.02), 1.5); seg('spine1', P('spine1'), P('spine2'), 1.4); seg('spine2', P('spine2'), P('chest'), 1.5); seg('chest', P('chest'), V(0, 2.36, -0.05), 2.4); seg('neck', P('neck'), P('neck2'), 1); seg('neck2', P('neck2'), P('head'), 1);
+  for (const s of ['L', 'R']) {
+    const tip = f => { const q = fingers[f].tip; return s === 'L' ? q : V(-q[0], q[1], q[2]); }; seg('clav' + s, P('clav' + s), P('arm' + s), 0.7); seg('arm' + s, P('arm' + s), P('fore' + s)); seg('fore' + s, P('fore' + s), P('hand' + s)); seg('hand' + s, P('hand' + s), P('f1a' + s));
+    for (let f = 0; f < 5; f++) { seg('f' + f + 'a' + s, P('f' + f + 'a' + s), P('f' + f + 'b' + s), 0.5); seg('f' + f + 'b' + s, P('f' + f + 'b' + s), tip(f), 0.5); }
+    seg('thigh' + s, P('thigh' + s), P('shin' + s)); seg('shin' + s, P('shin' + s), P('foot' + s)); seg('foot' + s, P('foot' + s), P('toe' + s)); seg('toe' + s, P('toe' + s), V(P('toe' + s)[0], 0.02, 0.24));
+  }
+  const at = (M, v) => [M.pos[v * 3], M.pos[v * 3 + 1], M.pos[v * 3 + 2]], count = M => M.pos.length / 3;
+  const skin = (M, tagf = () => 0) => { M.si = []; M.sw = []; M.tag = []; for (let v = 0; v < count(M); v++) { const p = at(M, v), w = []; for (const s of segs) { if (Math.sign(s.a[0]) * p[0] < -0.02) continue; const d = Math.max(0.004, capsule(p, s.a, s.c, 0) / s.r); w.push([Math.pow(d, -5), s.b]); } w.sort((a, b) => b[0] - a[0]); const t = w.slice(0, 4), sum = t.reduce((a, b) => a + b[0], 0); while (t.length < 4) t.push([0, 0]); for (const [a, b] of t) { M.si.push(b); M.sw.push(a / sum); } M.tag.push(tagf(p)); } return M; };
+  const rigid = (M, b, tag = 0) => { M.si = []; M.sw = []; M.tag = []; for (let i = 0; i < count(M); i++) { M.si.push(bones[b].i, 0, 0, 0); M.sw.push(1, 0, 0, 0); M.tag.push(typeof tag === 'function' ? tag(at(M, i)) : tag); } return M; };
+  // a strand that starts on its head and dangles
+  const dangle = (pts, rad, flat = 1, tag = 0, Q = 5, face = V(0, 0, 1)) => { const M = { pos: [], nor: [], ao: [], idx: [], si: [], sw: [], tag: [] }, R = pts.length - 1; for (let r = 0; r <= R; r++) { const t = r / R, d = norm(sub(pts[Math.min(R, r + 1)], pts[Math.max(0, r - 1)])), sx = norm(cross(d, face)), sz = norm(cross(sx, d)), w = rad(t); for (let q = 0; q < Q; q++) { const an = q / Q * 6.2832, o = add(mul(sx, Math.cos(an)), mul(sz, Math.sin(an) * flat)); M.pos.push(...add(pts[r], mul(o, w))); M.nor.push(...norm(add(mul(sx, Math.cos(an) * flat), mul(sz, Math.sin(an))))); M.ao.push(0.5 + 0.5 * t); M.tag.push(tag); const k = ss(0.10, 0.45, t); M.si.push(bones.head.i, bones.hang.i, 0, 0); M.sw.push(1 - k, k, 0, 0); } } for (let r = 0; r < R; r++) for (let q = 0; q < Q; q++) { const x = r * Q + q, y = r * Q + (q + 1) % Q; M.idx.push(x, x + Q, y, y, x + Q, y + Q); } return M; };
+  return { bones, order, S, E, W, H, K, A, hd, fingers, seg, skin, rigid, dangle, out: extra => ({ bones: order.map(n => ({ name: n, parent: bones[n].parent, p: bones[n].p })), ...extra }) };
+}
+// fewer triangles where nobody would notice. keep: how much is left
+async function slim(M, keep, err = .004) { const { MeshoptSimplifier: Z } = await import('./src/meshopt_simplifier.module.js'); await Z.ready; const ix = Z.simplify(Uint32Array.from(M.idx), Float32Array.from(M.pos), 3, Math.floor(M.idx.length / 3 * keep) * 3, err)[0], map = new Map(), o = { pos: [], nor: [], ao: [], idx: [], si: [], sw: [], tag: [] }; for (const v of ix) { if (!map.has(v)) { map.set(v, map.size); for (const [k, n] of [['pos', 3], ['nor', 3], ['ao', 1], ['si', 4], ['sw', 4], ['tag', 1]]) for (let c = 0; c < n; c++) o[k].push(M[k][v * n + c]); } o.idx.push(map.get(v)); } return o; }
+const ball = (c, r, n = 12) => { const M = { pos: [], nor: [], ao: [], idx: [] }; for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { const a = i / n * Math.PI, b = j / n * 6.2832, o = V(Math.sin(a) * Math.cos(b), Math.cos(a), Math.sin(a) * Math.sin(b)); M.pos.push(...add(c, V(o[0] * r[0], o[1] * r[1], o[2] * r[2]))); M.nor.push(...norm(V(o[0] / r[0], o[1] / r[1], o[2] / r[2]))); M.ao.push(1); } for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j; M.idx.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); } return M; };
+// spun round a line pointing forwards: [z, radius] pairs
+const spun = (x, y, prof, n = 28) => { const M = { pos: [], nor: [], ao: [], idx: [] }; for (let i = 0; i < prof.length - 1; i++) { const [z0, r0] = prof[i], [z1, r1] = prof[i + 1], b = M.pos.length / 3; for (const [z, r] of [[z0, r0], [z1, r1]]) for (let j = 0; j <= n; j++) { const a = j / n * 6.2832; M.pos.push(x + Math.cos(a) * r, y + Math.sin(a) * r, z); M.nor.push(...norm(V(Math.cos(a) * (z1 - z0), Math.sin(a) * (z1 - z0), r0 - r1))); M.ao.push(0.9); } for (let j = 0; j < n; j++) M.idx.push(b + j, b + j + 1, b + n + 1 + j, b + j + 1, b + n + 2 + j, b + n + 1 + j); } return M; };
+
+//  THE BATHER – drowned, swollen, no eyes. It only hears you
+async function bather() {
+  seed = 11; const R = rig({ S: V(0.275, 2.30, -0.03), up: 0.64, low: 0.66, fing: 1.0 }), { S, E, W, H, K, A, fingers } = R;
+  const slits = Array.from({ length: 5 }, (_, i) => V(0.235, 2.26 - i * 0.052, 0.045));
+  const body = p0 => {
+    const p = [Math.abs(p0[0]), p0[1], p0[2]], [x, y, z] = p; let d = 1e3;
+    if (y > 1.08 && x < 0.62 && y < 2.85) {
+      d = ellip(p, V(0, 2.17, -0.035), V(0.255, 0.27, 0.185)); d = smin(d, ellip(p, V(0, 1.79, 0.095), V(0.325, 0.270, 0.300)), 0.14); d = smin(d, ellip(p, V(0.06, 1.57, -0.02), V(0.18, 0.16, 0.18)), 0.10);
+      d = smin(d, ellip(p, V(0.19, 1.67, 0.06), V(0.12, 0.075, 0.19)), 0.05);                                               // a roll of it over each hip
+      d += 0.010 * Math.pow(0.5 + 0.5 * Math.sin(y * 62 + x * 9 + z * 6), 6) * ss(1.5, 1.62, y) * (1 - ss(1.95, 2.05, y)) * ss(0.05, 0.2, x); // creases
+      { const leg = 1.13 + 0.02 * Math.sin(Math.atan2(x - .17, z) * 7), neckline = 2.31 - 0.10 * ss(0.14, 0.0, x) * ss(-0.05, 0.1, z); d -= 0.0075 * ss(leg, leg + .012, y) * ss(neckline, neckline - .012, y) * ss(0.405, 0.390, x); } // its swimming costume
+      for (const q of slits) if (Math.abs(q[1] - y) < 0.07) { const e = [x, y + (z - 0.045) * 0.45, z]; d = smin(d, ellip(e, add(q, V(0.004, 0.020, 0)), V(0.040, 0.014, 0.092)), 0.012); d = smax(d, -ellip(e, q, V(0.060, 0.0095, 0.088)), 0.008); } // gills
+      for (let i = 0; i < 15; i++) { const t = i / 14, vy = mix(1.58, 2.56, t), vz = -0.175 - 0.045 * Math.sin(t * 2.9) + (t > .8 ? (t - .8) * .55 : 0); if (Math.abs(vy - y) < 0.09) d = smin(d, ellip(p, V(0, vy, vz), V(0.017, 0.023, 0.046)), 0.030); } // its backbone, poking through
+      d = smin(d, capsule(p, V(0.03, 2.36, -0.04), S, 0.085, 0.080), 0.10); let nk = capsule(p, V(0, 2.36, -0.05), V(0, 2.74, 0.0), 0.095, 0.074); nk += 0.005 * Math.sin(y * 95 + z * 20); d = smin(d, nk, 0.08);
+    }
+    if (x > 0.15 && y > 0.5) {
+      let a = capsule(p, S, mixv(S, E, 0.5), 0.079, 0.073); a = smin(a, capsule(p, mixv(S, E, 0.45), E, 0.070, 0.049), 0.05);
+      a = smin(a, capsule(p, E, mixv(E, W, 0.4), 0.050, 0.055), 0.04); a = smin(a, capsule(p, mixv(E, W, 0.4), W, 0.054, 0.030), 0.04); a += 0.003 * noise(x * 26, y * 20, z * 26); d = smin(d, a, 0.07);
+      if (y < W[1] + 0.12) { let h = ellip(p, add(W, mul(R.hd, 0.085)), V(0.040, 0.085, 0.066)); for (const g of fingers) { h = smin(h, capsule(p, add(W, V(0, 0, (g.base[2] - W[2]) * 0.5)), g.base, 0.022, 0.020), 0.018); h = smin(h, capsule(p, g.base, g.mid, 0.0175, 0.0150), 0.010); h = smin(h, sphere(p, g.mid, 0.0185), 0.010); h = smin(h, capsule(p, g.mid, g.tip, 0.0150, 0.0125), 0.008); } d = smin(d, h, 0.025); }
+    }
+    if (y < 1.66 && x < 0.5) {
+      let l = capsule(p, H, K, 0.112, 0.062); l = smin(l, ellip(p, V(0.17, 1.22, 0.03), V(0.095, 0.19, 0.10)), 0.05); l = smin(l, ellip(p, add(K, V(0, 0, 0.012)), V(0.062, 0.062, 0.062)), 0.03); l = smin(l, capsule(p, K, A, 0.056, 0.036), 0.03); l = smin(l, ellip(p, V(0.165, 0.56, -0.02), V(0.058, 0.17, 0.064)), 0.04);
+      l = smin(l, capsule(p, A, V(0.17, 0.035, -0.09), 0.036, 0.030), 0.03); for (let i = 0; i < 4; i++) { const o = (i - 1.5) * 0.034, b = V(0.178 + o, 0.045, 0.11), t = V(0.184 + o * 2.0, 0.020, 0.27 - Math.abs(i - 1) * 0.02); l = smin(l, capsule(p, V(0.17 + o * 0.4, 0.075, -0.02), b, 0.024, 0.018), 0.016); l = smin(l, capsule(p, b, t, 0.017, 0.012), 0.012); } l = smin(l, box(p, V(0.18, 0.028, 0.16), V(0.055, 0.010, 0.075), 0.008), 0.02);
+      l += 0.003 * noise(x * 24, y * 18, z * 24); d = smin(d, l, 0.09);
+    }
+    return d + 0.0016 * noise(p0[0] * 60, y * 60, z * 60);
+  };
+  const head = p0 => {
+    const p = [Math.abs(p0[0]), p0[1], p0[2]], [x, y, z] = p; let d = ellip(p, V(0, 2.925, -0.025), V(0.118, 0.122, 0.140)); d = smin(d, ellip(p, V(0, 2.825, 0.030), V(0.128, 0.072, 0.105)), 0.06);
+    d = smin(d, ellip(p, V(0.088, 2.815, 0.045), V(0.045, 0.040, 0.055)), 0.03);                                            // fat cheeks
+    d = smin(d, capsule(p, V(0.014, 2.918, 0.112), V(0.090, 2.905, 0.066), 0.016, 0.016), 0.025); d = smax(d, -ellip(p, V(0.050, 2.882, 0.126), V(0.030, 0.019, 0.028)), 0.022); // where eyes should be: skin, grown right over
+    d = smin(d, ellip(p, V(0.050, 2.880, 0.090), V(0.020, 0.0135, 0.017)), 0.012); d = smax(d, -ellip([x - (y - 2.835) * .3, y, z], V(0.012, 2.838, 0.137), V(0.0045, 0.015, 0.018)), 0.005);
+    { const t = Math.atan2(x, z - 0.015), a = V(Math.sin(t) * 0.112, 2.772 + 0.012 * Math.cos(t * 2), 0.015 + Math.cos(t) * 0.112); if (z > -0.03) d = smin(d, sphere(p, a, 0.0155), 0.016); } // lips
+    d = smax(d, -ellip(p, V(0, 2.728, 0.030), V(0.100, 0.052, 0.105)), 0.012); d = smin(d, capsule(p, V(0.112, 2.80, -0.02), V(0.108, 2.735, -0.008), 0.024, 0.021), 0.02);
+    return d + 0.0010 * noise(x * 70, y * 70, z * 70);
+  };
+  const jaw = p0 => {
+    const p = [Math.abs(p0[0]), p0[1], p0[2]], [x, y, z] = p; let d = capsule(p, V(0.109, 2.735, -0.008), V(0.102, 2.672, 0.020), 0.020, 0.020); d = smin(d, capsule(p, V(0.102, 2.672, 0.020), V(0.068, 2.650, 0.098), 0.020, 0.018), 0.02); d = smin(d, capsule(p, V(0.068, 2.650, 0.098), V(0, 2.645, 0.130), 0.018, 0.018), 0.02);
+    d = smin(d, ellip(p, V(0, 2.640, 0.035), V(0.094, 0.018, 0.090)), 0.02); let pouch = ellip(p, V(0, 2.610, 0.025), V(0.092, 0.052, 0.086)); pouch += 0.003 * Math.sin(z * 150 + x * 30); pouch = smax(pouch, y - 2.645, 0.01); d = smin(d, pouch, 0.02);
+    d = smin(d, capsule(p, V(0, 2.665, -0.01), V(0.004, 2.676, 0.105), 0.027, 0.020), 0.01); return d + 0.0008 * noise(x * 80, y * 80, z * 80);
+  };
+  const Mb = R.skin(mesh(body, V(-1.42, -0.03, -0.36), V(1.42, 2.80, 0.40), 0.0135), p => { const x = Math.abs(p[0]); for (const q of slits) if (Math.abs(p[1] + (p[2] - 0.045) * 0.45 - q[1]) < 0.0075 && x > 0.15 && x < 0.262 && Math.abs(p[2] - 0.045) < 0.085) return 1; return 0; });
+  const Mh = R.rigid(mesh(head, V(-0.17, 2.68, -0.20), V(0.17, 3.08, 0.18), 0.0052), 'head', p => p[1] < 2.785 && Math.hypot(p[0] / 0.106, (p[2] - 0.030) / 0.108) < 1 ? 1 : 0), Mj = R.rigid(mesh(jaw, V(-0.16, 2.53, -0.08), V(0.16, 2.78, 0.18), 0.0052), 'jaw', p => p[1] > 2.652 && Math.hypot(p[0] / 0.096, (p[2] - 0.030) / 0.094) < 1 ? 1 : 0);
+  // needles, like a fish from the bottom of the sea
+  const hard = []; for (let row = 0; row < 2; row++) for (const up of [1, 0]) { const n = row ? 17 : 25; for (let i = 0; i < n; i++) { const t = ((i + (rnd() - .5) * .5) / (n - 1) - .5) * 3.0, w = 0.102 - row * 0.014, L = (0.022 + rnd() * 0.026 + (rnd() < .2 ? 0.018 : 0)) * (row ? .7 : 1), a = V(Math.sin(t) * w, up ? 2.772 : 2.655, 0.015 + Math.cos(t) * (w + 0.006)); hard.push(R.rigid(cone(a, V(Math.sin(t) * .12 + (rnd() - .5) * .25, up ? -1 : 1, Math.cos(t) * .12), V(-Math.sin(t), 0, -Math.cos(t)), L, 0.0032 + rnd() * .0008, 5, 4), up ? 'head' : 'jaw', 0)); } }
+  for (const s of ['L', 'R']) { const m = p => V(p[0] * (s === 'L' ? 1 : -1), p[1], p[2]); for (const g of fingers) hard.push(R.rigid(cone(m(sub(g.tip, mul(g.d2, 0.012))), m(g.d2), m(V(-1, -0.2, 0)), g.thumb ? 0.040 : 0.062, 0.0105, 7, 6, 0.6), 'f' + g.f + 'b' + s, 1)); }
+  // skin between its fingers
+  const webs = []; for (const s of ['L', 'R']) { const sg = s === 'L' ? 1 : -1, m = p => V(p[0] * sg, p[1], p[2]); for (const [a, b] of [[0, 1], [1, 2], [2, 3], [4, 0]]) { const F = fingers[a], G = fingers[b], n = 6, k = 5; for (const side of [1, -1]) { const M = { pos: [], nor: [], ao: [], idx: [], si: [], sw: [], tag: [] }, N = mul(norm(cross(sub(F.mid, F.base), sub(G.base, F.base))), side); for (let i = 0; i <= n; i++) for (let j = 0; j <= k; j++) { const u = j / k, t = i / n * (1 - 0.38 * Math.sin(u * Math.PI)) * 1.05, c = mixv(mixv(F.base, F.mid, t), mixv(G.base, G.mid, t), u); M.pos.push(...m(add(c, mul(N, 0.0015)))); M.nor.push(...m(N)); M.ao.push(0.9); M.tag.push(0.4); M.si.push(R.bones['f' + a + 'a' + s].i, R.bones['f' + b + 'a' + s].i, 0, 0); M.sw.push(1 - u, u, 0, 0); } for (let i = 0; i < n; i++) for (let j = 0; j < k; j++) { const q = i * (k + 1) + j, f = [q, q + 1, q + k + 1, q + 1, q + k + 2, q + k + 1]; if (side * sg < 0) f.reverse(); M.idx.push(...f); } webs.push(M); } } }
+  // long wet hair, stuck to its face and hanging off the back
+  const hair = []; for (let i = 0; i < 230; i++) { const a = i * 2.39996, back = Math.cos(a) < 0.45 || rnd() < .45, el = 0.25 + rnd() * 0.95; if (!back) continue; const n = V(Math.sin(a) * Math.sin(el), Math.cos(el), Math.cos(a) * Math.sin(el)), c = V(0, 2.925, -0.025), L = 0.34 + rnd() * 0.40, pts = [], sw = (rnd() - .5) * .10, j = rnd() * 9; let q = add(c, V(n[0] * 0.114, n[1] * 0.118, n[2] * 0.136)); for (let r = 0; r <= 12; r++) { pts.push(q); const o = sub(q, c), rel = Math.hypot(o[0] / 0.124, o[1] / 0.128, o[2] / 0.146); let v = V(o[0] * 1.5 + sw + Math.sin(r * 1.1 + j) * 0.09, -0.55 - r * 0.12, o[2] * 1.5 + Math.cos(r * 0.9 + j) * 0.06); if (r > 5) v = V(sw + Math.sin(r + j) * 0.10, -1, Math.cos(r * .8 + j) * 0.08); q = add(q, mul(norm(v), L / 12)); const o2 = sub(q, c), r2 = Math.hypot(o2[0] / 0.124, o2[1] / 0.128, o2[2] / 0.146); if (r2 < 1.02 && q[1] > 2.80) q = add(c, mul(o2, 1.03 / r2)); const h = Math.hypot(q[0], (q[2] - 0.02) * 0.95); if (q[1] <= 2.80 && h < 0.150) { const g = 0.152 / (h || 1); q = V(q[0] * g, q[1], (q[2] - 0.02) * g + 0.02); } } if (Math.abs(q[0]) < 0.085 && q[2] > 0.05) continue; /* never over its mouth */ const w = 0.0040 + rnd() * 0.0065; hair.push(R.dangle(pts, t => w * (1 - t * t * 0.88) + 0.0006, 0.42, 0, 5, V(n[0], 0, n[2]))); }
+  save('bather', R.out({ eye: [0, 2.88, 0.12], throat: [0, 2.700, -0.045, 0.092, 0.058, 0.02] }), { skin: merge([await slim(Mb, .34), await slim(Mh, .5), await slim(Mj, .5), ...webs]), hard: merge(hard), hang: merge(hair) });
+}
+
+//  THE PHOTOGRAPHER – a coat, three metres of arm, and an old folding camera where its head should be
+async function watcher() {
+  seed = 23; const R = rig({ S: V(0.205, 2.32, -0.05), up: 0.78, low: 0.84, fing: 1.12 }), { S, E, W, H, K, A, fingers } = R; R.seg('head', V(0, 2.76, -0.05), V(0, 3.05, -0.05), 2.2);
+  const hem = (a, k) => 0.05 * Math.sin(a * 5 + k) + 0.035 * Math.sin(a * 11 + k * 2) + 0.02 * Math.sin(a * 23), cuff = mixv(E, W, 0.90);
+  const body = p0 => {
+    const p = [Math.abs(p0[0]), p0[1], p0[2]], [x, y, z] = p; let d = 1e3; const an = Math.atan2(p0[0], z + 0.02);
+    if (y > 0.60 && x < 0.60 && y < 2.80) {
+      d = ellip(p, V(0, 2.16, -0.045), V(0.185, 0.27, 0.120)); d = smin(d, capsule(p, V(0, 1.62, -0.03), V(0, 2.02, -0.055), 0.112, 0.118), 0.08); d = smin(d, capsule(p, V(0.02, 2.36, -0.05), S, 0.058, 0.062), 0.06);
+      d = smin(d, box([x * .94 + (y - 2.12) * .34, y, z + (y - 2.1) * .06], V(0.068, 2.10, 0.066), V(0.040, 0.20, 0.010), 0.008), 0.012);                                         // lapels
+      d = smax(d, -capsule(p, V(0, 1.70, 0.105), V(0, 2.34, 0.110), 0.012, 0.030), 0.012); d = smin(d, box(p, V(0, 1.735, -0.03), V(0.128, 0.022, 0.118), 0.02), 0.012);           // and a belt
+      if (y < 1.78) { const t = clamp((1.74 - y) / 0.96), rx = mix(0.122, 0.265, t), rz = mix(0.110, 0.215, t), k0 = Math.hypot(x / rx, (z + 0.035) / rz); let c = Math.abs((k0 - 1) * Math.min(rx, rz) + 0.012 * t * Math.sin(an * 9 + y * 3)) - 0.0125; c = smax(c, 0.80 + hem(an, 1) - y, 0.01); c = smax(c, y - 1.74, 0.02); if (z > 0) c = smax(c, (0.012 + t * 0.075) - x, 0.012); d = smin(d, c, 0.02); }
+      d = smin(d, capsule(p, V(0, 2.36, -0.06), V(0, 2.78, -0.02), 0.050, 0.042), 0.03);
+    }
+    if (y > 2.10 && x < 0.40) { // the black cloth he hides under
+      let c = box(p, V(0, 2.945, -0.055), V(0.140, 0.160, 0.105), 0.05); c = smin(c, ellip(p, V(0, 2.44, -0.06), V(0.262, 0.175, 0.175)), 0.22); c += 0.009 * Math.sin(an * 13 + y * 5) * ss(2.95, 2.55, y) + 0.004 * Math.sin(an * 29); c = Math.abs(c) - 0.0105; c = smax(c, z - mix(0.075, 0.028, ss(2.45, 2.80, y)) - 0.02 * Math.sin(y * 21), 0.01); c = smax(c, 2.27 + hem(an, 4) * .8 - y, 0.01); d = Math.min(d, c);
+    }
+    if (x > 0.12 && y > 0.4) {
+      let a = capsule(p, S, E, 0.058, 0.046); a = smin(a, capsule(p, E, cuff, 0.047, 0.044), 0.03); a += 0.0020 * Math.sin((y - x * .6) * 62 + Math.sin(z * 40)) * ss(0.5, 0.1, Math.abs(y - E[1])); a = smin(a, capsule(p, mixv(E, W, 0.84), cuff, 0.050, 0.053), 0.01); a = smax(a, -capsule(p, cuff, W, 0.034, 0.044), 0.008); d = smin(d, a, 0.04);
+      let h = capsule(p, mixv(E, W, 0.80), W, 0.019, 0.017); h = smin(h, sphere(p, add(W, V(0.012, 0.01, 0)), 0.021), 0.014); if (y < W[1] + 0.12) for (const g of fingers) { h = smin(h, capsule(p, add(W, V(0, 0, (g.base[2] - W[2]) * 0.45)), g.base, 0.0150, 0.0135), 0.013); h = smin(h, sphere(p, g.base, 0.0190), 0.009); h = smin(h, capsule(p, g.base, g.mid, 0.0118, 0.0105), 0.008); h = smin(h, sphere(p, g.mid, 0.0160), 0.008); h = smin(h, capsule(p, g.mid, g.tip, 0.0108, 0.0078), 0.007); } d = Math.min(d, h);
+    }
+    if (y < 1.66 && x < 0.45) { let l = capsule(p, H, K, 0.066, 0.046); l = smin(l, capsule(p, K, V(0.163, 0.66, 0.028), 0.047, 0.052), 0.02); l += 0.004 * Math.sin(y * 48 + x * 20); l = smax(l, 0.655 + hem(an * 2, 3) * .4 - y, 0.008); let w = capsule(p, K, V(0.17, 0.07, -0.045), 0.0245, 0.0165); w = smin(w, box(p, V(0.166, 0.44, 0.0), V(0.030, 0.022, 0.030), 0.006), 0.006); d = Math.min(smin(d, l, 0.03), w); }
+    return d + 0.0010 * noise(p0[0] * 60, y * 60, z * 60);
+  };
+  const boxy = p0 => { // the camera: a wooden case, open underneath, with folds reaching out to the lens
+    const p = [Math.abs(p0[0]), p0[1], p0[2]], [x, y, z] = p; let d = box(p, V(0, 2.925, -0.045), V(0.118, 0.140, 0.082), 0.008); d = smin(d, box(p, V(0, 3.050, -0.045), V(0.124, 0.012, 0.088), 0.004), 0.004); d = Math.min(d, box(p, V(0, 2.868, 0.030), V(0.124, 0.010, 0.012), 0.004));
+    d = smax(d, -box(p, V(0, 2.800, 0.010), V(0.096, 0.052, 0.090), 0.012), 0.006); const t = clamp((z - 0.03) / 0.125), f = Math.abs(((z * 62) % 1 + 1) % 1 - .5) * 2, w = mix(0.086, 0.056, t) - 0.012 * f; if (z > 0.0) d = Math.min(d, Math.max(box(p, V(0, 2.962, 0.09), V(w, w, 0.068), 0.006), z - 0.158) * .75);
+    d = Math.min(d, box(p, V(0, 2.962, 0.162), V(0.070, 0.074, 0.0075), 0.003)); d = Math.min(d, box(p, V(0.074, 2.925, 0.095), V(0.0045, 0.0045, 0.075), 0.002)); return d;
+  };
+  const bed = p0 => { const p = [Math.abs(p0[0]), p0[1], p0[2]]; let d = box(p, V(0, 2.716, 0.070), V(0.104, 0.0095, 0.098), 0.004); d = Math.min(d, box(p, V(0.098, 2.728, 0.070), V(0.0065, 0.010, 0.096), 0.003)); let g = box(p, V(0, 2.730, 0.060), V(0.084, 0.008, 0.086), 0.008); g += 0.002 * noise(p[0] * 80, 0, p[2] * 80); d = Math.min(d, g); return Math.min(d, ellip(p, V(0, 2.742, 0.055), V(0.034, 0.013, 0.078))); };
+  // which bit is made of what: 0 cloth, .25 wood, .5 its hands, .75 raw, 1 leather and film
+  const Mb = R.skin(mesh(body, V(-1.62, -0.03, -0.34), V(1.62, 3.14, 0.30), 0.0125), p => { const x = Math.abs(p[0]), q = V(x, p[1], p[2]); if (p[1] < 0.80 && x < 0.24 && capsule(q, K, V(0.17, 0.07, -0.045), 0.0245, 0.0165) < 0.012) return .25; if (x > 0.5 && capsule(q, cuff, W, 0.026, 0.03) < 0.0 || (p[1] < cuff[1] - 0.012 && x > 0.8)) return .5; return 0; });
+  const Mc = R.rigid(mesh(boxy, V(-0.14, 2.76, -0.14), V(0.14, 3.08, 0.18), 0.0044), 'head', p => p[2] > 0.034 && p[2] < 0.153 && Math.abs(p[0]) < 0.092 && p[1] > 2.872 ? 1 : p[1] < 2.862 && Math.abs(p[0]) < 0.104 && p[2] > -0.10 && p[2] < 0.036 ? .75 : .25), Mj = R.rigid(mesh(bed, V(-0.12, 2.69, -0.04), V(0.12, 2.77, 0.18), 0.0044), 'jaw', p => p[1] > 2.729 && Math.abs(p[0]) < 0.088 ? .75 : .25);
+  const hard = [], brass = m => hard.push(R.rigid(m, 'head', .8)), tooth = (x, y, z, dir, L, b) => hard.push(R.rigid(cone(V(x, y, z), dir, V(0, 0, -1), L, 0.0060 + rnd() * .0022, 6, 5), b, 0));
+  for (let i = 0; i < 15; i++) { const x = (i / 14 - .5) * 0.176; tooth(x, 2.862, 0.026 + rnd() * .006, V((rnd() - .5) * .3, -1, .12), 0.040 + rnd() * 0.034, 'head'); tooth(x * 1.02, 2.728, 0.150 + rnd() * .006, V((rnd() - .5) * .3, 1, .05), 0.030 + rnd() * 0.032, 'jaw'); } for (const sg of [1, -1]) for (let i = 0; i < 9; i++) { tooth(sg * 0.088, 2.728, 0.135 - i * 0.017, V(-sg * .12, 1, 0), 0.022 + rnd() * 0.026, 'jaw'); if (i < 5) tooth(sg * 0.090, 2.852, 0.018 - i * 0.017, V(-sg * .10, -1, 0), 0.026 + rnd() * 0.022, 'head'); }
+  brass(spun(0, 2.962, [[0.168, 0.004], [0.168, 0.058], [0.176, 0.058], [0.178, 0.050], [0.194, 0.049], [0.196, 0.054], [0.203, 0.054], [0.205, 0.047], [0.222, 0.049], [0.226, 0.053], [0.232, 0.053], [0.232, 0.043], [0.206, 0.036]])); // the lens
+  hard.push(R.rigid(spun(0, 2.962, [[0.2205, 0.047], [0.2205, 0.021], [0.214, 0.020]]), 'head', .6)); // a small hole to see through
+  brass(spun(0.158, 3.055, [[-0.035, 0.010], [-0.030, 0.018], [0.000, 0.040], [0.034, 0.066], [0.036, 0.066], [0.036, 0.062], [0.004, 0.036], [-0.020, 0.012], [-0.020, 0.001]], 22)); for (let i = 0; i < 2; i++) brass(ball(V(0.132, 3.02 - i * 0.05, -0.035), V(0.018, 0.010, 0.010), 8)); // and the flash
+  for (const sx of [1, -1]) for (const sy of [2.800, 3.046]) brass(ball(V(sx * 0.114, sy, 0.034), V(0.014, 0.014, 0.008), 8)); for (let i = 0; i < 4; i++) hard.push(R.rigid(ball(V(0.024, 1.80 + i * 0.075, 0.098 - Math.abs(i - 1) * .004), V(0.0105, 0.0105, 0.006), 8), i < 2 ? 'spine1' : 'spine2', .8));
+  for (const s of ['L', 'R']) { const m = p => V(p[0] * (s === 'L' ? 1 : -1), p[1], p[2]); for (const g of fingers) hard.push(R.rigid(cone(m(sub(g.tip, mul(g.d2, 0.012))), m(g.d2), m(V(-1, -0.2, 0)), g.thumb ? 0.05 : 0.085, 0.0085, 7, 7, 0.6), 'f' + g.f + 'b' + s, 1)); hard.push(R.rigid(cone(m(V(0.17, 0.085, -0.045)), V(0, -1, 0), V(0, 0, 1), 0.088, 0.021, 9, 5), 'foot' + s, .8)); }
+  // loops of film hanging out of the case
+  const film = []; for (let i = 0; i < 9; i++) { const sg = i % 2 ? 1 : -1, x0 = sg * (0.108 + rnd() * 0.016), z0 = -0.09 + rnd() * 0.10, L = 0.30 + rnd() * 0.46, pts = [], j = rnd() * 9; for (let r = 0; r <= 16; r++) { const t = r / 16; pts.push(V(x0 + sg * (0.055 * Math.sin(Math.min(1, t * 3) * 1.57) + 0.030 * Math.sin(t * 9 + j)), 2.86 - L * t + 0.05 * Math.sin(Math.min(1, t * 4) * Math.PI), z0 + 0.075 * Math.sin(Math.min(1, t * 2) * 1.57) + 0.035 * Math.cos(t * 8 + j))); } film.push(R.dangle(pts, () => 0.0175, 0.05, 1, 6, V(sg, 0, .3))); }
+  save('watcher', R.out({ eye: [0, 2.962, 0.218], throat: [0, 2.80, -0.070, 0.090, 0.050, 0.012] }), { skin: merge([await slim(Mb, .30), await slim(Mc, .30), await slim(Mj, .35)]), hard: merge(hard), hang: merge(film), eyes: merge([R.rigid(ball(V(0, 2.962, 0.200), V(0.037, 0.037, 0.018), 14), 'head', 0), R.rigid(ball(V(0.158, 3.055, 0.012), V(0.016, 0.016, 0.024), 8), 'head', 1)]) });
+}
+
+// =====================================================================
+//  THE VENTERS - wind-up toys as big as Mr. Buttons, with his voice and somebody else's teeth
+//  Pieces: body, head, jaw, arm (one arm, the game mirrors it), teeth. js/world/venter.js puts them together
+// =====================================================================
+async function venter() {
+  const { MeshoptSimplifier: S } = await import('./src/meshopt_simplifier.module.js'); await S.ready;
+  const lighter = (m, k) => { const pos = new Float32Array(m.pos), [ix] = S.simplify(new Uint32Array(m.idx), pos, 3, Math.floor(m.idx.length * k / 3) * 3, .01), map = new Map(), o = { pos: [], nor: [], ao: [], idx: [] }; for (const i of ix) { if (!map.has(i)) { map.set(i, map.size); o.pos.push(...m.pos.slice(i * 3, i * 3 + 3)); o.nor.push(...m.nor.slice(i * 3, i * 3 + 3)); o.ao.push(m.ao[i]); } o.idx.push(map.get(i)); } return o; };
+  const fuzz = p => 0.0016 * noise(p[0] * 170, p[1] * 170, p[2] * 170), dent = p => 0.004 * noise(p[0] * 31 + 2, p[1] * 27, p[2] * 29);
+  // tag: 0 = matted fur, .25 = red velvet, .5 = old yellow face, .75 = gums, 1 = black
+  const eye = V(0.062, 0.655, 0.108);
+  const mouth = p => ellip(p, V(0, 0.515, 0.120), V(0.112, 0.052, 0.110));
+  const head = p => { const x = Math.abs(p[0]), q = [x, p[1], p[2]]; let d = ellip(q, V(0, 0.630, -0.004), V(0.150, 0.138, 0.132)); d = smin(d, ellip(q, V(0.158, 0.655, -0.020), V(0.056, 0.064, 0.020)), 0.016); d = smax(d, -ellip(q, V(0.166, 0.655, 0.004), V(0.036, 0.043, 0.014)), 0.008);
+    d = smin(d, ellip(q, V(0, 0.572, 0.080), V(0.118, 0.050, 0.078)), 0.030); d = smin(d, capsule(q, V(0.018, 0.690, 0.122), V(0.098, 0.712, 0.086), 0.016, 0.011), 0.016); /* a heavy brow */ d = smax(d, -(Math.hypot(x - eye[0], p[1] - eye[1], p[2] - eye[2] - 0.022) - 0.036), 0.008);
+    d = smax(d, -mouth(p), 0.006); d = smax(d, 0.522 - p[1] - 0.05 * Math.max(0, 0.02 - p[2]), 0.012); const g = Math.abs(p[1] - 0.606 + 0.7 * x) - 0.003; if (p[2] > 0.09 && x < 0.07 && x > 0.022) d += 0.004 * ss(0.005, 0, Math.abs(g)); return d + fuzz(p) + dent(p); };
+  const jaw = p => { const x = Math.abs(p[0]), q = [x, p[1], p[2]]; let d = ellip(q, V(0, 0.508, 0.058), V(0.120, 0.060, 0.112)); d = smax(d, p[1] - 0.516, 0.008); d = smax(d, -ellip(q, V(0, 0.528, 0.066), V(0.098, 0.046, 0.090)), 0.006); return d + fuzz(p) + dent(p) * .6; };
+  const body = p => { const x = Math.abs(p[0]), q = [x, p[1], p[2]]; let d = ellip(q, V(0, 0.335, 0), V(0.112, 0.150, 0.094)); d = smin(d, ellip(q, V(0, 0.235, 0), V(0.104, 0.070, 0.088)), 0.03); d = smin(d, ellip(q, V(0.108, 0.420, 0), V(0.040, 0.036, 0.038)), 0.024); d = smin(d, capsule(q, V(0, 0.440, 0), V(0, 0.520, 0.005), 0.044, 0.040), 0.02);
+    d = smin(d, capsule(q, V(0.054, 0.210, 0), V(0.068, 0.060, 0.004), 0.044, 0.034), 0.022); d = smin(d, ellip(q, V(0.074, 0.026, 0.038), V(0.044, 0.030, 0.076)), 0.018); d = smax(d, -p[1], 0.006);
+    const seam = Math.abs(p[0] - 0.004 * Math.sin(p[1] * 60)); if (p[2] > 0 && p[1] > .22 && p[1] < .46) d += 0.005 * ss(0.007, 0, seam); /* the waistcoat, buttoned up wrong */ const hem = Math.abs(p[1] - 0.215 - 0.012 * Math.sin(p[0] * 70)); d += 0.004 * ss(0.006, 0, hem); return d + fuzz(p) + dent(p); };
+  const arm = p => { let d = capsule(p, V(0, 0, 0), V(0.052, -0.066, 0.085), 0.032, 0.026); d = smin(d, capsule(p, V(0.052, -0.066, 0.085), V(0.006, -0.050, 0.196), 0.026, 0.021), 0.014); d = smin(d, ellip(p, V(0.002, -0.050, 0.212), V(0.030, 0.034, 0.034)), 0.012); const c = Math.abs(p[2] - 0.158); d -= 0.007 * ss(0.012, 0.004, c); return d + fuzz(p); };
+  const tag = (m, f) => { m.tag = []; for (let i = 0; i < m.pos.length; i += 3) m.tag.push(f(Math.abs(m.pos[i]), m.pos[i + 1], m.pos[i + 2])); return m; };
+  const headM = tag(lighter(mesh(head, V(-0.24, 0.46, -0.17), V(0.24, 0.80, 0.20), 0.0050), .16), (x, y, z) => mouth([x, y, z]) < 0.004 ? .75 : x > .13 && z > -.012 && Math.hypot((x - .166) / .042, (y - .655) / .05) < 1 ? .5 : z > .03 && (Math.hypot(x / .125, (y - .572) / .055) < 1 || Math.hypot((x - eye[0]) / .050, (y - eye[1]) / .052) < 1) ? .5 : 0);
+  const jawM = tag(lighter(mesh(jaw, V(-0.15, 0.42, -0.08), V(0.15, 0.54, 0.19), 0.0044), .20), (x, y, z) => ellip([x, y, z], V(0, 0.528, 0.066), V(0.098, 0.046, 0.090)) < 0.004 ? .75 : z > .03 ? .5 : 0);
+  const bodyM = tag(lighter(mesh(body, V(-0.18, -0.02, -0.13), V(0.18, 0.54, 0.15), 0.0062), .18), (x, y, z) => y < .062 ? 1 : y > .215 && y < .455 && x < .118 ? .25 : 0), armM = tag(lighter(mesh(arm, V(-0.05, -0.12, -0.05), V(0.11, 0.05, 0.27), 0.0044), .22), (x, y, z) => z > .150 && z < .168 ? .25 : 0);
+  // teeth: two rows that don't quite fit each other
+  const up = [], low = [], row = (n, a, out, y, z0, rx, rz, dir, l) => { for (let i = 0; i < n; i++) { const t = (i + .5) / n * 2 - 1, th = t * a, c = V(Math.sin(th) * rx, y, z0 + Math.cos(th) * rz), big = 1 - Math.abs(t) * .35, m = cone(c, V(Math.sin(th) * .10 + (rnd() - .5) * .22, dir, .06 + (rnd() - .5) * .16), V(-Math.sin(th), 0, -Math.cos(th)), l * big * (.8 + rnd() * .5), .0092 * big * (.85 + rnd() * .3), 6, 5); m.tag = m.ao.map(() => 0); out.push(m); } };
+  row(13, 1.35, up, 0.545, 0.076, 0.100, 0.078, -1, 0.050); row(8, 1.0, up, 0.550, 0.062, 0.080, 0.066, -1, 0.034); row(12, 1.35, low, 0.505, 0.060, 0.104, 0.100, 1, 0.046); row(7, 1.0, low, 0.500, 0.050, 0.084, 0.080, 1, 0.030);
+  save('venter', { eye }, { head: headM, jaw: jawM, body: bodyM, arm: armM, up: merge(up), low: merge(low) });
+}
+
+// Mr. Buttons on his feet: the same body without the legs that stick out in front, and one leg on its own. The game mirrors it and swings it from the hip
+//   node tools/sculpt.mjs buttons
+async function buttons() {
+  const { MeshoptSimplifier: S } = await import('./src/meshopt_simplifier.module.js'); await S.ready;
+  const lighter = (m, k) => { const pos = new Float32Array(m.pos), [ix] = S.simplify(new Uint32Array(m.idx), pos, 3, Math.floor(m.idx.length * k / 3) * 3, .01), map = new Map(), o = { pos: [], nor: [], ao: [], idx: [] }; for (const i of ix) { if (!map.has(i)) { map.set(i, map.size); o.pos.push(...m.pos.slice(i * 3, i * 3 + 3)); o.nor.push(...m.nor.slice(i * 3, i * 3 + 3)); o.ao.push(m.ao[i]); } o.idx.push(map.get(i)); } return o; };
+  const fuzz = p => 0.0012 * noise(p[0] * 190, p[1] * 190, p[2] * 190), tag = (m, f) => { m.tag = []; for (let i = 0; i < m.pos.length; i += 3) m.tag.push(f(Math.abs(m.pos[i]), m.pos[i + 1], m.pos[i + 2])); return m; };
+  const body = p => { const x = Math.abs(p[0]), q = [x, p[1], p[2]]; let d = ellip(q, V(0, 0.33, 0), V(0.115, 0.165, 0.095)); d = smin(d, ellip(q, V(0.045, 0.235, 0), V(0.066, 0.060, 0.076)), 0.03); d = smin(d, capsule(q, V(0.085, 0.41, 0), V(0.205, 0.215, 0.03), 0.030, 0.026), 0.02); d = smin(d, capsule(q, V(0.205, 0.215, 0.03), V(0.225, 0.045, 0.10), 0.026, 0.028), 0.01); return smin(d, ellip(q, V(0.228, 0.022, 0.12), V(0.040, 0.034, 0.050)), 0.012) + fuzz(p); };
+  // from the hip (0,0,0) down to the sole, a bit bent at the knee, with the same red shoes
+  const leg = p => { let d = capsule(p, V(0, 0, 0), V(0.006, -0.155, 0.014), 0.050, 0.041); d = smin(d, capsule(p, V(0.006, -0.155, 0.014), V(0.010, -0.285, 0), 0.041, 0.036), 0.015); d = smin(d, ellip(p, V(0.012, -0.312, 0.030), V(0.048, 0.040, 0.076)), 0.015); d = smax(d, -0.345 - p[1], 0.008); const hem = Math.abs(p[1] + 0.262); d -= 0.004 * ss(0.010, 0.002, hem); return d + fuzz(p); };
+  save('buttons', {}, { body: tag(lighter(mesh(body, V(-0.30, -0.04, -0.13), V(0.30, 0.52, 0.20), 0.0070), .45), (x, y) => x > 0.17 && y < 0.075 ? .5 : y < 0.29 && x < 0.15 ? .25 : 0), leg: tag(lighter(mesh(leg, V(-0.07, -0.37, -0.08), V(0.09, 0.07, 0.13), 0.0055), .45), (x, y) => y < -0.268 ? .75 : .25) });
+}
+const what = process.argv[2], all = { monster, plush, bones, officer, spare, bather, watcher, venter, buttons }; if (all[what]) await all[what](); else for (const f of Object.values(all)) await f();

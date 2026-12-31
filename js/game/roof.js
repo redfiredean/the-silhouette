@@ -6,6 +6,7 @@ import { audio } from '../audio/audio.js';
 import { input } from '../engine/input.js';
 import { up, HOLE, tear } from '../world/upstairs.js';
 import { ease } from './script.js';
+import { calm } from '../engine/calm.js';
 import { STORY } from './story.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lerp = (a, b, t) => a + (b - a) * t, rr = (a, b) => a + (b - a) * Math.random(), damp = (a, b, k, dt) => a + (b - a) * (1 - Math.exp(-k * dt)), L = STORY.two.roof;
@@ -17,7 +18,7 @@ const HITS = 3; // how many times it can get you in one wave
 export class Roof {
   constructor(two) {
     this.two = two; this.g = two.g; this.on = this.live = false; this.lost = 0; this.arm = { 1: V(), [-1]: V() };
-    addEventListener('mousedown', e => { if (input.touch) return; if (input.locked) this.press(e.button === 2 ? -1 : 1); else this.press(e.clientX < innerWidth / 2 ? 1 : -1); }); addEventListener('pointerdown', e => { if (input.touch) this.press(e.clientX < innerWidth / 2 ? 1 : -1); });
+    addEventListener('mousedown', e => { if (input.touch) return; if (input.held) this.press(e.button === 2 ? -1 : 1); else this.press(e.clientX < innerWidth / 2 ? 1 : -1); }); addEventListener('pointerdown', e => { if (input.touch) this.press(e.clientX < innerWidth / 2 ? 1 : -1); });
     // sparks off the torn metal
     const n = 90, q = new THREE.BufferGeometry(); this.sp = new Float32Array(n * 3).fill(-99); this.sv = new Float32Array(n * 3); q.setAttribute('position', new THREE.BufferAttribute(this.sp, 3)); this.sparks = new THREE.Points(q, new THREE.PointsMaterial({ color: new THREE.Color(5, 2.2, .7), size: .014, transparent: true, depthWrite: false })); this.sparks.frustumCulled = false; this.sparks.visible = false; this.g.scene.add(this.sparks);
   }
@@ -34,7 +35,7 @@ export class Roof {
     const g = this.g, c = g.cam, p = g.player, m = g.mo, t = g.t, want = this.free ? 0 : this.lane * STEP; this.z = damp(this.z, want, 15, dt); this.shove = damp(this.shove, 0, 5, dt); this.pitch = damp(this.pitch, this.aim, 6, dt); const lean = want - this.z;
     c.position.set(CAR + .72, 1.50 - Math.abs(lean) * .30, this.z); c.rotation.set(this.pitch - Math.abs(this.shove) * .4, OUT - this.z * .42, clamp(lean, -.6, .6) * .30 + this.shove, 'YXZ'); p.yaw = c.rotation.y; p.pos.set(c.position.x, 0, this.z);
     m.look = c.position.clone(); /* move the whole body so its head ends up where this.head says */ m.headPos(_h); if (this.peek) { _v.copy(this.hole(this.peek, -.04)); _v.x -= .10; _v.z -= this.peek * .06; } else _v.set(CAR + this.mx, TOP + .72, this.mz); _v.sub(_h).multiplyScalar(Math.min(1, dt * (this.peek ? 5 : 6))); m.root.position.add(_v); [-1, 1].forEach((s, i) => { m.reachT[i].copy(this.arm[s]).add(_v.set(Math.sin(t * 23 + i) * .012, Math.sin(t * 19 + i * 2) * .012, Math.sin(t * 27 + i) * .012)); });
-    { const on = this.glow * (Math.sin(t * 37) + Math.sin(t * 11.3) > 1.5 - this.fear * .9 ? .15 : 1); up.carLight.dim = on * .55; up.carBulb.color.setRGB(7 * on, 4.6 * on * on, 2.2 * on * on); } if (Math.random() < dt * (1 + this.fear * 2)) p.addShake(.07 + this.fear * .06); g.P.blood = damp(g.P.blood, this.hits * .07, 2.2, dt);
+    { const on = this.glow * (!calm.on && Math.sin(t * 37) + Math.sin(t * 11.3) > 1.5 - this.fear * .9 ? .15 : 1); up.carLight.dim = on * .55; up.carBulb.color.setRGB(7 * on, 4.6 * on * on, 2.2 * on * on); } if (Math.random() < dt * (1 + this.fear * 2)) p.addShake(.07 + this.fear * .06); g.P.blood = damp(g.P.blood, this.hits * .07, 2.2, dt);
     for (let i = 0; i < 90; i++) { const k = i * 3; if (this.sp[k + 1] < -9) continue; this.sv[k + 1] -= dt * 7; for (let j = 0; j < 3; j++) this.sp[k + j] += this.sv[k + j] * dt; if (this.sp[k + 1] < .01) this.sp[k + 1] = -99; } this.sparks.geometry.attributes.position.needsUpdate = true; return !this.on;
   }
   // The lights cut out. When they come back it is hanging upside down with its face through the hole (side), or back up on the roof (0)

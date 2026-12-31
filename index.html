@@ -28,7 +28,7 @@
   <button id="t-use" aria-label="Interact"><svg viewBox="0 0 24 24"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11m0-1V4a1.5 1.5 0 0 1 3 0v7m0-5a1.5 1.5 0 0 1 3 0v8c0 4-2.5 6.500-6 6.500-3 0-4.500-1.500-6-4l-2-3.500c-.8-1.500 1-2.700 2.200-1.500L8 14"/></svg></button>
   <button id="t-light" aria-label="Flashlight"><svg viewBox="0 0 24 24"><path d="M8 3h8l-1.500 6v11a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1V9zM8.800 6h6.400M12 12v2.500"/></svg></button>
   <button id="t-reload" aria-label="Change battery"><svg viewBox="0 0 24 24"><path d="M4 8h14v8H4zM18 10.500h2v3h-2M10.500 9.500 9 12h3l-1.500 2.500"/></svg></button>
-  <button id="t-duck" aria-label="Crouch"><svg viewBox="0 0 24 24"><path d="M15.500 6.500a1.500 1.500 0 1 0 .01 0M6 13.500l4.500-3.500 4 2.500-1.500 3.500h4M10.500 13l-2.500 6M13 16l1 3"/></svg></button>
+  <button id="t-duck" aria-label="Crouch"><svg viewBox="0 0 24 24"><path d="M15.500 6.500a1.500 1.500 0 1 0 .01 0M6 13.500l4.500-3.500 4 2.500-1.500 3.500h4M10.500 13l-2.500 6M13 16l1 3"/></svg><svg class="up" viewBox="0 0 24 24"><path d="M12 15V4M7.500 8.500 12 4l4.500 4.500M6 20h12"/></svg></button>
   <button id="t-run" aria-label="Sprint"><svg viewBox="0 0 24 24"><path d="M14.500 4.500a1.500 1.500 0 1 0 .01 0M7 10l4-2.500 3 1.500-2 4 3 3-1 5M12 13l-2 4-4 1M14 9l2 2.500 3-.5"/></svg></button>
 </div>
 <div id="dodge" class="layer" aria-hidden="true"><b class="l"><svg viewBox="0 0 40 40"><path d="M25 7 12 20l13 13"/></svg><i class="key">A</i></b><b class="r"><svg viewBox="0 0 40 40"><path d="m15 7 13 13-13 13"/></svg><i class="key">D</i></b></div>
@@ -44,23 +44,31 @@
 <button id="skip"><span class="key desk">Enter</span><span>Skip</span></button>
 <section id="menu" class="screen">
   <h1 class="title" id="logo"></h1>
+  <button id="b-mute" aria-label="Mute menu sounds" aria-pressed="false" title="Mute menu sounds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15 9.200a4 4 0 0 1 0 5.600M17.600 6.600a7.600 7.600 0 0 1 0 10.800"/><path class="off" d="m15.500 9.500 5 5m0-5-5 5"/></svg></button>
   <div class="nav"><button id="b-cont" hidden>Continue</button><button id="b-new">Go inside</button><button id="b-chap">Chapters</button><button id="b-map" hidden>Test map</button><button id="b-opt">Settings</button></div>
   <div class="foot"><p class="warn"><svg class="ear" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-3a8 8 0 0 1 16 0v3M4 14h3v6H5a1 1 0 0 1-1-1zM20 14h-3v6h2a1 1 0 0 0 1-1z"/></svg>Headphones recommended for the full immersive experience<span id="full" hidden><br>For full screen: tap Share, then Add to Home Screen.</span></p>
-    <div class="controls desk"><span><i class="key">W</i><i class="key">A</i><i class="key">S</i><i class="key">D</i></span><span>Move</span><span><i class="key">Shift</i></span><span>Sprint</span><span><i class="key">Space</i></span><span>Crouch</span><span><i class="key">E</i></span><span>Interact or skip captions (or click)</span><span><i class="key">F</i></span><span>Flashlight</span><span><i class="key">R</i></span><span>Change battery</span><span><i class="key">Esc</i></span><span>Pause</span></div></div>
+    <div class="controls desk"><span><i class="key">W</i><i class="key">A</i><i class="key">S</i><i class="key">D</i></span><span>Move</span><span><i class="key">Shift</i></span><span>Sprint</span><span><i class="key">Space</i></span><span>Crouch</span><span><i class="key">E</i></span><span>Interact or skip captions (or click)</span><span><i class="key">F</i></span><span>Flashlight</span><span><i class="key">R</i></span><span>Change battery</span><span><i class="key">Esc</i><i class="key">P</i></span><span>Pause (either one)</span></div></div>
+</section>
+<section id="seizure" class="screen" aria-labelledby="sz-h">
+  <h2 id="sz-h">Seizure warning</h2>
+  <p>This game has flashing lights, sudden bright flashes and fast-moving pictures. For some people, these can cause a seizure, even if they have never had one before. You can turn flashing lights off in Settings, but that may not remove every risk.</p>
+  <p>If you or anyone in your family has epilepsy or has had a seizure, talk to a doctor before you play.</p>
+  <p>Stop playing straight away and tell someone if you feel dizzy, your eyes or muscles twitch, you feel confused, or you cannot see properly.</p>
+  <div class="nav"><button id="b-szok">I understand</button><button id="b-szback">Go back</button></div>
 </section>
 <section id="chapters" class="screen">
   <h2>Chapters</h2>
-  <div class="list"><button id="b-ch1"><b>Chapter one</b><small>The front door</small></button><button id="b-ch2" class="locked"><b>Chapter two</b><small></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5zM12 14.500v2.500"/></svg></button></div>
+  <div class="list"><button id="b-ch1"><b>Chapter one</b><small>The Front Door</small></button><button id="b-ch2" class="locked"><b>Chapter two</b><small></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5zM12 14.500v2.500"/></svg></button><button id="b-ch3" class="locked"><b>Chapter three</b><small></small><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v9H5zM12 14.500v2.500"/></svg></button></div>
   <div id="code" hidden><p></p><input type="tel" inputmode="numeric" autocomplete="off" maxlength="4" aria-label="Chapter code"></div>
   <div class="nav"><button id="b-chback">Back</button></div>
 </section>
 <section id="map" class="screen">
-  <div class="side"><h2>Test map</h2><button id="b-safe" role="switch" aria-checked="false"><i></i><span>Can't die</span></button><div class="moments"></div><div class="nav"><button id="b-mapback">Back</button></div></div>
+  <div class="side"><h2>Test map</h2><button id="b-safe" role="switch" aria-checked="false"><i></i><span>Can't die</span></button><div class="levels"></div><h3>Jump to a scene</h3><div class="moments"></div><div class="nav"><button id="b-mapback">Back</button></div></div>
   <div class="plans"></div>
 </section>
 <section id="pause" class="screen">
   <div><h2>Paused</h2><div class="nav"><button id="b-res">Keep going</button><button id="b-ck">Restart from last clue</button><button id="b-map2" hidden>Test map</button><button id="b-quit">Quit</button></div></div>
-  <div class="opt"><label for="o-vol">Volume</label><input id="o-vol" type="range" min="0" max="1" step=".01"><label for="o-sens">Look speed</label><input id="o-sens" type="range" min=".3" max="3" step=".05"><label for="o-bri">Brightness</label><input id="o-bri" type="range" min=".75" max="1.6" step=".01"><span>Picture quality</span><div class="seg" id="o-q"><button data-q="low">Low</button><button data-q="medium">Mid</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div><span>Captions</span><div class="seg" id="o-cap"><button data-v="1">On</button><button data-v="0">Off</button></div><span>Motion blur</span><div class="seg" id="o-blur"><button data-v="1">On</button><button data-v="0">Off</button></div><span>Camera shake</span><div class="seg" id="o-shake"><button data-v="1">On</button><button data-v="0">Off</button></div></div>
+  <div class="opt"><label for="o-vol">Volume</label><input id="o-vol" type="range" min="0" max="1" step=".01"><label for="o-sens">Look speed</label><input id="o-sens" type="range" min=".3" max="3" step=".05"><label for="o-bri">Brightness</label><input id="o-bri" type="range" min=".75" max="1.6" step=".01"><span>Picture quality</span><div class="seg" id="o-q"><button data-q="low">Low</button><button data-q="medium">Mid</button><button data-q="high">High</button><button data-q="ultra">Ultra</button></div><span>Captions</span><div class="seg" id="o-cap"><button data-v="1">On</button><button data-v="0">Off</button></div><span>Motion blur</span><div class="seg" id="o-blur"><button data-v="1">On</button><button data-v="0">Off</button></div><span>Flashing lights</span><div class="seg" id="o-flash"><button data-v="1">On</button><button data-v="0">Off</button></div><span>Camera shake</span><div class="seg" id="o-shake"><button data-v="1">On</button><button data-v="0">Off</button></div><button id="b-def">Return to defaults</button></div>
   <div id="clues"><p><b>Clues</b><span></span></p><div class="row"></div></div>
 </section>
 <section id="clue" class="screen">
@@ -68,10 +76,34 @@
   <div class="read"><h2></h2><div class="words"></div><div class="nav"><button id="b-close">Back</button><div class="flip"><button id="b-prev" aria-label="Clue before this one"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button id="b-next" aria-label="Next clue"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div></div>
 </section>
 <section id="dead" class="screen"><h2></h2><p></p><div class="nav"><button id="b-again">Try again</button><button id="b-dq">Quit</button></div></section>
-<section id="end" class="screen"><h2>End of chapter one</h2><p>She is alive. She is somewhere below you. And something down there knows how to knock.</p><div class="nav"><button id="b-next" hidden>Chapter two</button><button id="b-end">Back to title</button></div></section>
+<section id="end" class="screen"><h2>End of chapter one</h2><p>She is alive. She is somewhere below you. And something down there knows how to knock.</p><div class="nav"><button id="b-onward" hidden>Chapter two</button><button id="b-end">Back to title</button></div></section>
 <section id="load" class="screen on"><div class="eyes"><i></i><i></i></div><p>Something is waking up</p></section>
 <div id="rotate">Turn your screen sideways</div>
 <noscript>This game needs JavaScript turned on.</noscript>
+<script>
+// If the browser mixes old saved game files with new ones, the game can't start. Fetch every file again and reload, once.
+window.freshen = () => {
+  const KEY = 'silhouette-fresh'; let last = 0;
+  try { last = +sessionStorage.getItem(KEY) || 0; if (Date.now() - last < 60000) return false; sessionStorage.setItem(KEY, Date.now()); } catch { return false; }
+  const own = performance.getEntriesByType('resource').map(r => r.name).filter(u => u.startsWith(location.origin) && /\.(js|css)$/.test(u.split('?')[0]));
+  Promise.allSettled([...new Set(own)].map(u => fetch(u, { cache: 'reload' }).then(r => r.arrayBuffer()))).then(() => location.reload());
+  return true;
+};
+// Playing on the computer it's being made on: the files change all the time, so never play an old copy without knowing
+if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+  const began = performance.timeOrigin, own = () => [...new Set(performance.getEntriesByType('resource').map(r => r.name.split('?')[0]).filter(u => u.startsWith(location.origin) && /\.(js|css)$/.test(u)))], text = (u, cache) => fetch(u, { cache }).then(r => r.text());
+  let told = false;
+  addEventListener('load', async () => { const same = await Promise.all(own().map(async u => await text(u, 'force-cache') === await text(u, 'no-store'))).catch(() => [true]); if (same.includes(false)) window.freshen(); });
+  const look = async () => { if (told || document.hidden) return; const at = await Promise.all(own().map(u => fetch(u, { method: 'HEAD', cache: 'no-store' }).then(r => Date.parse(r.headers.get('last-modified')) || 0))).catch(() => [0]); if (told || Math.max(...at) < began) return; told = true; const n = document.createElement('div'); n.id = 'newer'; n.textContent = 'There is a newer version of the game. Refresh to get it.'; n.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99;padding:9px 16px;background:#160a08;color:#e8d8c0;border:1px solid #6a2a20;font:15px Garamond,serif;pointer-events:none'; document.body.append(n); };
+  addEventListener('focus', look); document.addEventListener('visibilitychange', look); // only when you come back to the game, never while you're playing
+}
+addEventListener('error', e => {
+  if (e.target !== window && e.target.tagName !== 'SCRIPT') return;
+  const box = document.getElementById('load'), p = box.querySelector('p');
+  if (!box.classList.contains('on') || window.gameUp || window.freshen()) return;
+  p.className = 'err'; p.textContent = 'The game could not start. Check your internet and reload the page.';
+}, true);
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>

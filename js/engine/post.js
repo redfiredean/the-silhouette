@@ -133,7 +133,7 @@ export class Post {
       float bloodH(vec2 q){ float a = texture2D(tNoise, q * .42 + .13).r, b = texture2D(tNoise, q * 1.35).g, c = texture2D(tNoise, q * 3.7 + .4).b; float wx = q.x + (a - .5) * .05 + (c - .5) * .012; float dr = texture2D(tNoise, vec2(wx * 2.6, .37 + q.y * .05)).a, ln = texture2D(tNoise, vec2(wx * 2.1 + .5, .71)).r; dr = smoothstep(.5, .9, dr) * smoothstep(ln * .9 - .1, ln * .9 + .25, q.y + t * .0); vec2 k = (vUv - .5) * vec2(1.0, 1.1); return dot(k, k) * 1.75 + a * .62 + b * .34 + c * .035 + dr * .52; }
       vec3 grab(vec2 uv){
         vec4 a = texture2D(tex, uv); float past = 0.; // indoors, anything beyond the walls is seen through a sheer drape and wet old glass, so it goes soft
-        if (outdoor < .5) { vec4 q = invProj * vec4(uv * 2. - 1., 1., 1.); vec3 w = (invView * vec4(q.xyz / -q.z * a.a, 1.)).xyz; past = max(max(step(17.35, abs(w.x)), step(10.35, w.z)), step(w.z, -12.35) * step(1.6, abs(w.x - 3.5))) * step(invView[3].x, 50.); }
+        if (outdoor < .5 && invView[3].z < 30.) { /* only from inside the house: deep underground nothing is out of the window */ vec4 q = invProj * vec4(uv * 2. - 1., 1., 1.); vec3 w = (invView * vec4(q.xyz / -q.z * a.a, 1.)).xyz; past = max(max(step(17.35, abs(w.x)), step(10.35, w.z)), step(w.z, -12.35) * step(1.6, abs(w.x - 3.5))) * step(invView[3].x, 50.); }
         if (dof < .001 && past < .5) return a.rgb;
         float coc = max(clamp((abs(a.a - focus) - focusRange * .25) / focusRange, 0., 1.) * dof, past * .62); vec3 s1 = texture2D(tSoft, uv).rgb, s2 = texture2D(tSoft2, uv).rgb;
         return coc < .5 ? mix(a.rgb, s1, coc * 2.) : mix(s1, s2, coc * 2. - 1.); }

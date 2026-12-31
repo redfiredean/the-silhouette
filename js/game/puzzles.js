@@ -7,6 +7,7 @@ import { ease } from './script.js';
 import { STORY } from './story.js';
 import { makeBoard } from './board.js';
 import { up, SAFE, TIME } from '../world/upstairs.js';
+import { calm } from '../engine/calm.js';
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), lerp = (a, b, t) => a + (b - a) * t, W = STORY.two;
 
 class Closeup { // o: root, eye, look, items(), press(item), hint, wide (how many in a row), fov
@@ -42,7 +43,7 @@ export class Fuse extends Closeup {
   show() { const [live, ends] = this.flow(); this.items.forEach(q => { q.userData.live = live.has(q) ? 1 : 0; }); up.fuse.userData.ends.forEach((e, i) => { ends[i] ? e.material.color.setRGB(.4, 2.6, .6) : e.material.color.setRGB(1.1, .05, .03); }); return ends[0] && ends[1]; }
   set(solved) { const B = makeBoard(this.two.s.seed), maps = up.fuse.userData.maps; this.items.forEach((q, i) => { const u = q.userData, b = B[i]; u.ports = b.kind; [u.face.map, u.face.emissiveMap] = maps[b.kind]; u.good = b.good; u.turn = solved ? b.good : b.turn; q.rotation.z = -u.turn * Math.PI / 2; }); this.lit = 0; this.show(); }
   press(q) { q.userData.turn++; audio.play('metal', { pos: up.fuse.position, vol: .35, rate: 1.6 }); audio.play('clickoff', { vol: .4 }); const n = this.lit || 0, ok = this.show(); this.lit = this.items.filter(t => t.userData.live).length; if (this.lit > n) audio.play('spark', { pos: up.fuse.position, vol: .5 }); if (ok) this.win(async s => { await s.wait(.5); audio.play('spark', { pos: up.fuse.position, vol: 1 }); this.g.player.addShake(.3); audio.play('boom', { vol: .6 }); await s.wait(.5); this.two.lights(true, s); await s.wait(1.4); }); }
-  step(dt, t) { for (const q of this.items) { const w = -q.userData.turn * Math.PI / 2; q.rotation.z += (w - q.rotation.z) * Math.min(1, dt * 16); const u = q.userData, k = u.face.emissiveIntensity; u.face.emissiveIntensity = k + ((u.live ? 1.7 + Math.sin(t * 23 + u.r * 3 + u.c * 5) * .35 : 0) - k) * Math.min(1, dt * 10); } }
+  step(dt, t) { for (const q of this.items) { const w = -q.userData.turn * Math.PI / 2; q.rotation.z += (w - q.rotation.z) * Math.min(1, dt * 16); const u = q.userData, k = u.face.emissiveIntensity; u.face.emissiveIntensity = k + ((u.live ? 1.7 + Math.sin(t * 23 + u.r * 3 + u.c * 5) * (calm.on ? 0 : .35) : 0) - k) * Math.min(1, dt * 10); } }
 }
 
 // 2. THE SINGING TOYS. They light up in an order. Give it back to them

@@ -45,7 +45,21 @@ export const ROOMS2 = {
 };
 Object.assign(SEES, { gallery: ['play', 'shop', 'study', 'bed', 'lobby'], play: ['gallery'], shop: ['gallery'], study: ['gallery'], bed: ['gallery'], lobby: ['gallery', 'north', 'south'], north: ['lobby', 'sheets', 'ward', 'bath'], south: ['lobby', 'feast', 'coats'], sheets: ['north'], ward: ['north'], bath: ['north'], feast: ['south'], coats: ['south'] });
 // Under everything: where the lift lands
-export const ROOMS3 = { tunnel: { x0: 58, x1: 82, z0: 47, z1: 53, h: 3.2, wall: 'stone', floor: 'mud', ceil: 'stone', wains: 0, floorColor: 0x3a332a, wallColor: 0x4a4640, step: 'wet', echo: 1 } }; SEES.tunnel = [];
+export const ROOMS3 = { tunnel: { x0: 58, x1: 82, z0: 47, z1: 53, h: 3.2, wall: 'stone', floor: 'mud', ceil: 'stone', wains: 0, floorColor: 0x3a332a, wallColor: 0x4a4640, step: 'wet', echo: 1 },
+  // chapter three: the dark way at the fork, where the paths meet, and the waiting room
+  dark: { x0: 57, x1: 86, z0: 22, z1: 47, h: 2.4, wall: 'stone', floor: 'mud', ceil: 'stone', wains: 0, floorColor: 0x3a332a, wallColor: 0x4a4640, step: 'wet', echo: 1 },
+  cross: { x0: 48, x1: 61, z0: 47.5, z1: 57.5, h: 3.9, wall: 'stone', floor: 'mud', ceil: 'stone', wains: 0, floorColor: 0x3a332a, wallColor: 0x4a4640, step: 'stone', echo: 1 },
+  wait: { x0: 61, x1: 75, z0: 54, z1: 63, h: 3.6, wall: 'stone', floor: 'mud', ceil: 'stone', wains: 0, floorColor: 0x3a332a, wallColor: 0x4a4640, step: 'stone', echo: .9 },
+  // where it sleeps, the baths, the photographs, and everything behind the iron door
+  nest: { x0: 48, x1: 57, z0: 32, z1: 47.5, h: 3, wall: 'stone', floor: 'mud', ceil: 'stone', wains: 0, floorColor: 0x3a332a, wallColor: 0x4a4640, step: 'wet', echo: .5 },
+  pools: { x0: 30, x1: 48, z0: 38, z1: 51, h: 3.8, wall: 'tileKitchen', floor: 'floorKitchen', ceil: 'ceiling', wains: 0, floorColor: 0x5e6660, wallColor: 0x8c9484, step: 'wet', echo: 1 },
+  prints: { x0: 36, x1: 48, z0: 54, z1: 66, h: 3, wall: 'wallShop', floor: 'floorServant', ceil: 'ceiling', wains: 0, floorColor: 0x3a2a22, wallColor: 0x5a4a40, step: 'stone', echo: .3 },
+  down: { x0: 24, x1: 48, z0: 51, z1: 70, h: 2.4, wall: 'stone', floor: 'mud', ceil: 'stone', wains: 0, floorColor: 0x3a332a, wallColor: 0x4a4640, step: 'wet', echo: 1 },
+  low: { x0: 21.6, x1: 48, z0: 70, z1: 86.8, h: 1.2, wall: 'vent', floor: 'vent', ceil: 'vent', wains: 0, floorColor: 0x4a4c4a, wallColor: 0x565a58, step: 'vent', echo: .9 },
+  sump: { x0: 48, x1: 74, z0: 68, z1: 90, h: 6, wall: 'brick', floor: 'cobble', ceil: 'brick', wains: 0, floorColor: 0x34342f, wallColor: 0x4a4038, step: 'wet', echo: 1 },
+  after: { x0: 74, x1: 99, z0: 38.5, z1: 90, h: 2.4, wall: 'stone', floor: 'mud', ceil: 'stone', wains: 0, floorColor: 0x3a332a, wallColor: 0x4a4640, step: 'wet', echo: 1 },
+  shaft: { x0: 89, x1: 94, z0: 33, z1: 38.5, h: 20, wall: 'brick', floor: 'metal', ceil: 'brick', wains: 0, floorColor: 0x3a332a, wallColor: 0x4a4038, step: 'wood', echo: 1 } };
+Object.assign(SEES, { tunnel: ['cross', 'dark'], dark: ['tunnel'], cross: ['tunnel', 'wait', 'nest'], wait: ['cross'], nest: ['cross'], pools: ['cross'], prints: ['cross'], down: ['cross', 'low'], low: ['down', 'sump'], sump: ['low', 'after'], after: ['sump', 'shaft'], shaft: ['after'] });
 export const WALLS2 = [
   { ax: 'x', at: -1.5, from: 61, to: 69, n: 'play', p: 'gallery', op: [D(65.5, 1.15, 2.4)] }, { ax: 'x', at: -1.5, from: 69, to: 79, n: 'shop', p: 'gallery', op: [D(76, 1.15, 2.4)] },
   { ax: 'x', at: 1.5, from: 61, to: 69, n: 'gallery', p: 'study', op: [D(64.2, 1.15, 2.4)] }, { ax: 'x', at: 1.5, from: 69, to: 79, n: 'gallery', p: 'bed', op: [D(73.6, 1.15, 2.4)] },

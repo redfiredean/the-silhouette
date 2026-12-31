@@ -25,6 +25,8 @@ function weld(root, bloody) { // one mesh for the whole body
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setAttribute('kind', new THREE.Float32BufferAttribute(K, 4)); g.setIndex(I); const m = new THREE.Mesh(g, deadMat()); m.castShadow = m.receiveShadow = true; return m;
 }
 const piece = (n, parent, p, r, mirror, blood) => { const j = new THREE.Group(), q = new THREE.Mesh(part(n)); j.position.set(...p); j.rotation.set(...r, 'YXZ'); if (mirror) q.scale.x = -1; if (typeof blood === 'function') q.userData.at = blood; else q.userData.blood = blood; j.add(q); parent.add(j); return j; };
+// one part of a body on its own, for the people in the waiting room
+export const limb = (n, mirror, blood = .3) => { const r = new THREE.Group(); piece(n, r, [0, 0, 0], [0, 0, 0], mirror, blood); return weld(r, 1); };
 const near = (x, y, z, r) => (a, b, c) => Math.max(0, 1 - Math.hypot(a - x, b - y, c - z) / r);
 
 // A whole officer. Faces +z, and 0,0,0 is the middle of the hips. Same joints as skeleton() in bones.js: [nod, turn, lean]
