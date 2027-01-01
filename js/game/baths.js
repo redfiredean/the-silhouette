@@ -19,7 +19,7 @@ const LISTEN = n => 2.2 + n * .15, STEPS = .55; // how long it listens, and how 
 const inside = (x, z) => x > 30.8 && x < 43.8 && z > 38.8 && z < 50.4;
 
 export const baths = {
-  // Space and the crouch button jump in here, and only in here
+  // bigger jumps in here
   stepHop(room) { const on = room === 'pools' && !this.g.out; if (on === input.hop && on === this.g.player.hop) return; input.setHop(on); this.g.player.hop = on; if (!on) { this.g.player.tread = ''; this.onCog = -1; } },
   // a spot in open water about this far from you, on the open side if it can be
   openWater(far) { const p = this.g.player.pos; let best = null, m = 1e9; for (let i = 0; i < 40; i++) for (const d of [far, far - .5, far + .6]) { const a = i / 40 * PI * 2, x = p.x + Math.sin(a) * d, z = p.z + Math.cos(a) * d; if (!inside(x, z)) continue; let room = 9; for (const [cx, cz, r] of COGS) room = Math.min(room, Math.hypot(x - cx, z - cz) - r); for (const [cx, cz] of PILLAR) room = Math.min(room, Math.hypot(x - cx, z - cz) - .4); const s = Math.max(0, .75 - room) * 20 + Math.abs(d - far) + Math.hypot(x - 36.5, z - 44.5) * .08; if (s < m) { m = s; best = V(x, 0, z); } } return best || V(36.4, 0, 45.6); },

@@ -58,7 +58,7 @@ export const ROOMS3 = { tunnel: { x0: 58, x1: 82, z0: 47, z1: 53, h: 3.2, wall: 
   low: { x0: 21.6, x1: 48, z0: 70, z1: 86.8, h: 1.2, wall: 'vent', floor: 'vent', ceil: 'vent', wains: 0, floorColor: 0x4a4c4a, wallColor: 0x565a58, step: 'vent', echo: .9 },
   sump: { x0: 48, x1: 74, z0: 68, z1: 90, h: 6, wall: 'brick', floor: 'cobble', ceil: 'brick', wains: 0, floorColor: 0x34342f, wallColor: 0x4a4038, step: 'wet', echo: 1 },
   after: { x0: 74, x1: 99, z0: 38.5, z1: 90, h: 2.4, wall: 'stone', floor: 'mud', ceil: 'stone', wains: 0, floorColor: 0x3a332a, wallColor: 0x4a4640, step: 'wet', echo: 1 },
-  shaft: { x0: 89, x1: 94, z0: 33, z1: 38.5, h: 20, wall: 'brick', floor: 'metal', ceil: 'brick', wains: 0, floorColor: 0x3a332a, wallColor: 0x4a4038, step: 'wood', echo: 1 } };
+  shaft: { x0: 89, x1: 94, z0: 29.4, z1: 38.5, h: 24, wall: 'brick', floor: 'metal', ceil: 'brick', wains: 0, floorColor: 0x3a332a, wallColor: 0x4a4038, step: 'wood', echo: 1 } };
 Object.assign(SEES, { tunnel: ['cross', 'dark'], dark: ['tunnel'], cross: ['tunnel', 'wait', 'nest'], wait: ['cross'], nest: ['cross'], pools: ['cross'], prints: ['cross'], down: ['cross', 'low'], low: ['down', 'sump'], sump: ['low', 'after'], after: ['sump', 'shaft'], shaft: ['after'] });
 export const WALLS2 = [
   { ax: 'x', at: -1.5, from: 61, to: 69, n: 'play', p: 'gallery', op: [D(65.5, 1.15, 2.4)] }, { ax: 'x', at: -1.5, from: 69, to: 79, n: 'shop', p: 'gallery', op: [D(76, 1.15, 2.4)] },
